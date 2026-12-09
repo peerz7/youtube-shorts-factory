@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Factory output (the workflow keeps overflow videos as an artifact)
+output/
+overflow_videos/
+*.mp3
+*.wav
+
+# OS
+.DS_Store
+Thumbs.db
+fonts/
