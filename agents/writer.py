@@ -1,19 +1,3 @@
-"""Agent 2 - Writer.
-
-Turns a researched Roblox storytime topic into a 75-110 second (190-260 word)
-vertical Short script with a world-rule hook, escalating stakes, and a
-shocking twist.
-
-Output contract
----------------
-* ``hook``             : the first 3 seconds, one sentence introducing the
-  world rule or mystery.
-* ``script``           : the full voiceover, 190-260 words (75-110 seconds).
-* ``title``            : an SEO title ending with ``#shorts``.
-* ``tags``             : exactly 5 trending Roblox / storytime tags.
-* ``description``      : ready for the YouTube upload payload.
-"""
-
 from __future__ import annotations
 
 import json
@@ -21,7 +5,7 @@ import re
 from typing import Any
 
 # ---- Roblox storytime specific constants ----
-STORYTIME_TAGS = ["roblox", "storytime", "gaming", "shorts", "mystery"]
+STORYTIME_TAGS = ["roblox", "storytime", "gaming", "shorts", "viral"]
 STORYTIME_RESERVED = {"roblox", "storytime", "gaming", "shorts", "viral", "trending"}
 STORYTIME_OPENERS = [
     "In this town, ",
