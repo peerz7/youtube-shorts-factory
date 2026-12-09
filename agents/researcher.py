@@ -4,6 +4,8 @@ Finds a fresh, high-retention viral topic for a YouTube Short.
 
 Sources
 -------
+* ``data/idea_queue.json``: custom ideas from the dashboard. These always win
+  and are removed from the queue as soon as they are used.
 * Google Trends daily RSS feed (live trending searches).
 * Reddit r/todayilearned (live viral "did you know" facts).
 
@@ -28,6 +30,8 @@ from pathlib import Path
 from typing import Any
 
 import requests
+
+from agents import status
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
@@ -479,10 +483,81 @@ def _make_topic(entry: dict[str, Any], angle: dict[str, str],
     }
 
 
+IDEA_CATEGORY_HINTS = (
+    ("tech and AI breakthroughs", ("ai", "robot", "tech", "quantum", "code",
+                                   "phone", "computer", "internet", "software")),
+    ("psychology secrets", ("brain", "psych", "mind", "memory", "emotion",
+                            "habit", "stress", "confidence", "fear")),
+    ("life hacks", ("hack", "productiv", "sleep", "food", "study", "work",
+                    "money", "routine", "morning", "health")),
+)
+
+
+def _hint_matches(low: str, word: str) -> bool:
+    """Match a category hint. Short words like 'ai' need word boundaries."""
+    if len(word) <= 3:
+        return re.search(rf"\b{re.escape(word)}\b", low) is not None
+    return word in low
+
+
+def _idea_topic(idea: str, used: set[str]) -> dict[str, Any]:
+    """Turn a custom idea from the dashboard into a normal topic dict."""
+    subject = " ".join(idea.split()).strip().rstrip(".")[:110]
+    low = subject.lower()
+    category = "mind-blowing facts"
+    for name, words in IDEA_CATEGORY_HINTS:
+        if any(_hint_matches(low, word) for word in words):
+            category = name
+            break
+
+    keywords = [w.lower() for w in re.findall(r"[A-Za-z]{4,}", subject)][:4] or ["facts"]
+    subject_lower = subject[0].lower() + subject[1:] if subject else subject
+    base = f"custom|{_slug(subject)}"
+    key = f"{base}|v0"
+    variant = 0
+    while key in used and variant < 20:
+        variant += 1
+        key = f"{base}|v{variant}"
+
+    return {
+        "key": key,
+        "subject": subject,
+        "angle": "custom",
+        "category": category,
+        "keywords": keywords,
+        "facts": [f"{subject}.",
+                  "The small details decide the result.",
+                  "Once you see it, it is hard to ignore."],
+        "why": "It gives you a new way to look at something you see every day.",
+        "hook": f"Nobody tells you this: {subject_lower}.",
+        "setup": "Here is the part that gets left out.",
+        "reaction": "Most people learn this far too late.",
+        "payoff": "Follow for one more idea like this tomorrow.",
+        "custom_idea": True,
+    }
+
+
 def get_fresh_topic() -> dict[str, Any]:
-    """Return a never-used topic and write it to history."""
+    """Return a never-used topic and write it to history.
+
+    A custom idea from data/idea_queue.json always wins. The oldest idea is
+    removed from the queue and saved again, so it is never used twice.
+    """
     history = load_history()
     used = used_keys(history)
+
+    idea = status.pop_idea()
+    if idea:
+        chosen = _idea_topic(idea, used)
+        trends = fetch_trending_signals()
+        chosen["trending_tags"] = []
+        chosen["trending_headlines"] = trends.get("titles", [])[:3]
+        chosen["date"] = today_utc()
+        record_selection(chosen)
+        status.write(current_agent="Researcher", current_topic=chosen["subject"])
+        log(f"custom topic: {chosen['subject']} (category={chosen['category']})")
+        return chosen
+
     recent_categories = [e.get("category") for e in history["topics"][-6:]]
 
     candidates = [_make_topic(entry, angle)
