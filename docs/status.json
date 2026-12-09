@@ -1,16 +1,30 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "Keep a done list, not only a to-do list",
-  "videos_created_today": 16,
+  "current_topic": "Your phone's AI reads more than you think",
+  "videos_created_today": 18,
   "youtube_uploads_today": 6,
-  "overflow_count": 9,
-  "last_updated": "2026-12-09T18:19:10+00:00",
+  "overflow_count": 11,
+  "last_updated": "2026-12-09T18:23:00+00:00",
   "recent_videos": [
+    {
+      "title": "Your phone's AI reads more than you think (You Won't Forget This) #Shorts",
+      "timestamp": "2026-12-09T18:23:00+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "your-phone-s-ai-reads-more-than-you-think|question|v0"
+    },
+    {
+      "title": "Naming an emotion reduces its power (You Won't Forget This) #Shorts",
+      "timestamp": "2026-12-09T18:21:08+00:00",
+      "status": "overflow",
+      "youtube_url": "",
+      "key": "naming-an-emotion-reduces-its-power|countdown|v0"
+    },
     {
       "title": "Keep a done list, not only a to-do list (You Won't Forget This) #Shorts",
       "timestamp": "2026-12-09T18:19:10+00:00",
-      "status": "created",
+      "status": "overflow",
       "youtube_url": "",
       "key": "keep-a-done-list-not-only-a-to-do-list|truth|v0"
     },
