@@ -134,15 +134,7 @@ def _ensure_original(info: dict[str, Any], script: str) -> str:
 
 
 def write_roblox_storytime_script(info: dict[str, Any]) -> dict[str, Any]:
-    """Write a 75-110 second Roblox storytime script.
-
-    Formula:
-    1. Immediate World-Rule Hook (first 3s): start with a strange rule or mystery.
-    2. Escalating Stakes: show the main character growing up and noticing something
-       suspicious or embarrassing about someone close.
-    3. Heartwarming / Shocking Twist: reveal the hidden truth that flips the story.
-    4. Originality: never copy names or exact sentences from the reference.
-    """
+    """Write a 75-110 second Roblox storytime script."""
     world_rule = str(info.get("world_rule") or "").strip()
     if not world_rule:
         # derive from subject if possible
@@ -206,11 +198,7 @@ def write_roblox_storytime_script(info: dict[str, Any]) -> dict[str, Any]:
 
 
 def write_script(info: dict[str, Any]) -> dict[str, Any]:
-    """Build the full script package from a topic dict.
-
-    Dispatches to storytime writer if roblox_storytime is set,
-    otherwise falls back to legacy Roblox idea writer.
-    """
+    """Build the full script package from a topic dict."""
     if info.get("roblox_storytime"):
         return write_roblox_storytime_script(info)
 
