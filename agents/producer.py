@@ -109,6 +109,7 @@ def make_voiceover(text: str, destination: Path, attempts: int = 3) -> Path:
     raise RuntimeError(f"edge-tts failed after {attempts} attempts: {last_error}")
 
 
+
 def audio_duration(path: Path) -> float:
     from moviepy import AudioFileClip
 
@@ -345,15 +346,10 @@ def build_background(info: dict[str, Any], tmp_dir: Path, duration: float) -> Pa
         backgrounds = [("image", path) for path in images[:7]]
 
     # segment length used when background images are the source
+    segments: list[Path] = []
+    # segment length used when background images are the source
     if backgrounds:
         segment_seconds = duration / len(backgrounds) + 1.25
-
-    if not backgrounds:
-        fallback = _synthetic_image(str(info.get("subject", "")), tmp_dir / "synthetic.jpg")
-        target = tmp_dir / "segment_0.mp4"
-        _zoom_image(fallback, target, duration + 1.0)
-        segments = [target]
-    if backgrounds:
         for index, (kind, path) in enumerate(backgrounds):
             target = tmp_dir / f"segment_{index}.mp4"
             try:
@@ -361,6 +357,12 @@ def build_background(info: dict[str, Any], tmp_dir: Path, duration: float) -> Pa
                 segments.append(target)
             except Exception as exc:
                 log(f"background segment {index} failed: {exc}")
+
+    if not segments:
+        fallback = _synthetic_image(str(info.get("subject", "")), tmp_dir / "synthetic.jpg")
+        target = tmp_dir / "segment_0.mp4"
+        _zoom_image(fallback, target, duration + 1.0)
+        segments = [target]
 
     if not segments:
         fallback = _synthetic_image(str(info.get("subject", "")), tmp_dir / "synthetic.jpg")
@@ -633,3 +635,4 @@ if __name__ == "__main__":
         "description": "Follow for one new fact every day.\n\n#Shorts",
     }
     print(json.dumps(produce(demo), indent=2))
+"
