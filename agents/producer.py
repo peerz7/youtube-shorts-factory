@@ -102,29 +102,6 @@ def _pick_tags(info: dict[str, Any]) -> list[str]:
     return tags[:5]
 
 
-def _pick_title(subject: str) -> str:
-    """Clickable title ending with #shorts."""
-    endings = STORYTIME_ENDINGS
-    seed = sum(ord(ch) for ch in subject)
-    ending = endings[seed % len(endings)].strip(".")
-    trimmed = subject[:60].rsplit(" ", 1)[0].rstrip(" ,.-")
-    base = trimmed or subject[:60].rstrip(" ,.-") or "the town rule"
-    title = f"{base}{ending} #shorts"
-    if not title.lower().endswith("#shorts"):
-        title = f"{title} #shorts"
-    return title[:95]
-
-
-def _ensure_original(info: dict[str, Any], script: str) -> str:
-    """Remove any reference fact quoted word-for-word (case-insensitive)."""
-    for ref in info.get("facts") or []:
-        ref_clean = " ".join(str(ref).split())
-        if len(ref_clean) >= 12:
-            cleaned = re.sub(re.escape(ref_clean), "", script, flags=re.I)
-            script = " ".join(cleaned.split()) if cleaned.strip() else script
-    return script
-
-
 def produce_roblox_storytime(info: dict[str, Any]) -> dict[str, Any]:
     """Produce a 75-110 second Roblox storytime short."""
     world_rule = str(info.get("world_rule") or "").strip()
