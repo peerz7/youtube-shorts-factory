@@ -66,6 +66,7 @@ def run(minutes: int = DEFAULT_MINUTES, max_videos: int = 0,
 
         stats["cycles"] += 1
         try:
+            status.pull()
             status.write(state="Running", current_agent="Researcher")
             topic = researcher.get_fresh_topic()
             status.write(current_agent="Writer", current_topic=topic.get("subject", ""))
