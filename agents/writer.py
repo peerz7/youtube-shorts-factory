@@ -1,352 +1,161 @@
-from __future__ import annotations
-
-import json
-import re
-from typing import Any
-
-# ---- Roblox storytime specific constants ----
-STORYTIME_TAGS = ["roblox", "storytime", "gaming", "shorts", "viral"]
-STORYTIME_RESERVED = {"roblox", "storytime", "gaming", "shorts", "viral", "trending"}
-STORYTIME_OPENERS = [
-    "In this town, ",
-    "The rule in this town is, ",
-    "Nobody talks about the time when, ",
-    "If you ever go to this town, ",
-]
-STORYTIME_ENDINGS = [
-    " - The Truth Comes Out",
-    " - You Never Knew",
-    " - The Rule Flips",
-    " - The Shadow Grows",
-]
-STORYTIME_TWISTS = [
-    "And then the truth came out, and nobody in town could pretend it never happened.",
-]
-# Varied escalation sentences used to reach the 190-260 word target without
-# repeating one phrase. Each is a complete sentence.
-STORYTIME_FILLER = [
-    "Every morning on the walk to school, the main character counted the signs and pretended not to notice.",
-    "At first it was easy to laugh off, a weird coincidence that meant nothing at all.",
-    "But coincidences have a way of repeating when nobody else is paying attention.",
-    "The main character started keeping a small notebook and wrote down every single strange moment.",
-    "Some nights the town felt normal, and that almost made it worse, because normal never lasted.",
-    "Friends started asking questions, and the main character had no answers that sounded honest.",
-    "It was embarrassing to admit, even to family, that something at home felt quietly wrong.",
-    "Each new clue pointed somewhere familiar, and that was the part that hurt the most.",
-    "Looking back, the warning signs had been there for years, hiding behind ordinary days.",
-    "The town kept its secrets the way it kept its weather, quietly and without warning.",
-    "Nobody wanted to be the first to say the strange part out loud.",
-    "So the main character waited, watched, and hoped the pattern would finally break on its own.",
-]
-# Legacy fallback for non-storytime Roblox ideas
-BRIDGES = [
-    "That one detail is easy to check.",
-    "It sounds small, but it changes the outcome.",
-    "Most people never connect these two things.",
-    "And this happens more often than you think.",
-]
-
-
-def log(message: str) -> None:
-    print(f"[writer] {message}", flush=True)
-
-
-def _tidy_sentence(text: str) -> str:
-    """Normalise whitespace and ensure trailing punctuation."""
-    text = " ".join(str(text).split())
-    if text and text[-1] not in ".!?":
-        text += "."
-    return text
-
-
-def _word_count(text: str) -> int:
-    return len(re.findall(r"[A-Za-z0-9'-]+", text))
-
-
-def _clean_tag(tag: str) -> str:
-    tag = re.sub(r"[^A-Za-z0-9 ]+", "", str(tag)).strip().lower()
-    return tag[:24]
-
-
-def _pick_opener(world_rule: str) -> str:
-    """Start immediately with the world rule, without duplicating it.
-
-    If the rule already begins with an opener (the common case: the viral
-    title already says "In this town, ..."), use the rule as-is.
-    """
-    rule = " ".join(str(world_rule).split()).rstrip(" .:!?;")
-    low = rule.lower()
-    for opener in STORYTIME_OPENERS:
-        if low.startswith(opener.strip().lower()):
-            return f"{rule}:"
-    return f"{STORYTIME_OPENERS[0]}{rule}:"
-
-
-def _pick_ending() -> str:
-    """Return the twist sentence that closes the storytime script."""
-    return STORYTIME_TWISTS[0]
-
-
-def _pick_tags(info: dict[str, Any]) -> list[str]:
-    """Return exactly 5 unique, lowercase storytime tags."""
-    pool: list[str] = []
-    pool.extend(info.get("trending_tags") or [])
-    pool.extend(STORYTIME_TAGS)
-    for word in re.findall(r"[A-Za-z]{3,}", info.get("subject", "")):
-        pool.append(word.lower())
-    tags: list[str] = []
-    for raw in pool:
-        tag = _clean_tag(raw)
-        if tag and tag not in tags and len(tag) >= 3:
-            tags.append(tag)
-        if len(tags) == 5:
-            break
-    while len(tags) < 5:
-        tags.append(f"story{len(tags) + 1}")
-    return tags[:5]
-
-
-def _pick_title(subject: str) -> str:
-    """Clickable title ending with #shorts."""
-    endings = STORYTIME_ENDINGS
-    seed = sum(ord(ch) for ch in subject)
-    ending = endings[seed % len(endings)].strip(".")
-    trimmed = subject[:60].rsplit(" ", 1)[0].rstrip(" ,.-")
-    base = trimmed or subject[:60].rstrip(" ,.-") or "the town rule"
-    title = f"{base}{ending} #shorts"
-    if not title.lower().endswith("#shorts"):
-        title = f"{title} #shorts"
-    return title[:95]
-
-
-def _ensure_original(info: dict[str, Any], script: str) -> str:
-    """Remove any reference fact quoted word-for-word (case-insensitive).
-
-    Only the matched sentence is removed; the rest of the script is left
-    intact so the grammar cannot be mangled by word-level deletion.
-    """
-    for ref in info.get("facts") or []:
-        ref_clean = " ".join(str(ref).split())
-        if len(ref_clean) >= 12:
-            cleaned = re.sub(re.escape(ref_clean), "", script, flags=re.I)
-            script = " ".join(cleaned.split()) if cleaned.strip() else script
-    return script
-
-
-def write_roblox_storytime_script(info: dict[str, Any]) -> dict[str, Any]:
-    """Write a 75-110 second Roblox storytime script.
-
-    Formula:
-    1. Immediate World-Rule Hook (first 3s): start with a strange rule or mystery.
-    2. Escalating Stakes: show the main character growing up and noticing something
-       suspicious or embarrassing about someone close.
-    3. Heartwarming / Shocking Twist: reveal the hidden truth that flips the story.
-    4. Originality: never copy names or exact sentences from the reference.
-    """
-    world_rule = str(info.get("world_rule") or "").strip()
-    if not world_rule:
-        # derive from subject if possible
-        world_rule = str(info.get("subject") or "the town rule").strip()[:40]
-
-    hook = _pick_opener(world_rule)
-    setup = _tidy_sentence(
-        info.get("setup") or "The main character notices something strange about their best friend."
-    )
-    reaction = _tidy_sentence(
-        info.get("reaction") or "The hidden truth changes everything."
-    )
-    payoff = _pick_ending()
-
-    # Build body: hook + escalating stakes + twist
-    if setup.lower().startswith("the main character"):
-        grown_up = _tidy_sentence(f"As they grew up, {setup[0].lower()}{setup[1:]}")
-    else:
-        grown_up = setup
-    body: list[str] = [
-        hook,
-        grown_up,
-        _tidy_sentence("The thing they saw was embarrassing and hard to explain."),
-        _tidy_sentence("They kept it to themselves, afraid no one would believe them."),
-        reaction,
-    ]
-    # Strip any reference fact quoted verbatim before padding, so the
-    # word-count target below is measured on the final text.
-    core = _ensure_original(info, " ".join(body))
-    parts = [core] if core else body
-    filler_index = 0
-    script = " ".join(parts + [payoff])
-    while _word_count(script) < 205:
-        parts.append(STORYTIME_FILLER[filler_index % len(STORYTIME_FILLER)])
-        filler_index += 1
-        script = " ".join(parts + [payoff])
-    while _word_count(script) > 260 and len(parts) > 1:
-        parts.pop(1)
-        script = " ".join(parts + [payoff])
-
-    tags = _pick_tags(info)
-    title = _pick_title(info.get("subject", "the town rule"))
-    hashtags = " ".join(f"#{tag}" for tag in tags)
-    description = (
-        f"{hook}\n\n{script}\n\n{hashtags}\n\nMore Roblox storytime every day!"
-    )
-    result = {
-        "key": info.get("key", ""),
-        "topic": world_rule,
-        "category": info.get("category", "roblox storytime"),
-        "hook": hook,
-        "script": script,
-        "title": title,
-        "tags": tags,
-        "description": description,
-        "word_count": _word_count(script),
-        "estimated_seconds": round(_word_count(script) / 165 * 60, 1),
-    }
-    log(f"storytime script ready: {result['word_count']} words, ~{result['estimated_seconds']}s, title={title!r}")
-    return result
-
-
-def write_script(info: dict[str, Any]) -> dict[str, Any]:
-    """Build the full script package from a topic dict.
-
-    Dispatches to storytime writer if roblox_storytime is set,
-    otherwise falls back to legacy Roblox idea writer.
-    """
-    if info.get("roblox_storytime"):
-        return write_roblox_storytime_script(info)
-
-    # fallback to the legacy writer for non-storytime topics
-    if info.get("roblox_idea"):
-        premise = " ".join(str(info.get("subject", "a Roblox detail")).split())[:40]
-        hook = "This Roblox detail is hiding in plain sight."
-        setup = "The detail is easy to miss."
-        reaction = "That one move changes the whole run."
-        payoff = "Follow for one more Roblox secret tomorrow."
-        script = f"{hook} {setup} {reaction} {payoff}"
-        return {
-            "key": info.get("key", ""),
-            "topic": premise,
-            "category": info.get("category", "roblox"),
-            "hook": hook,
-            "script": script,
-            "title": f"{premise} #Shorts",
-            "tags": ["roblox", "shorts", "gaming"],
-            "description": f"{hook}\n\n{script}\n\n#Shorts",
-            "word_count": _word_count(script),
-            "estimated_seconds": round(_word_count(script) / 165 * 60, 1),
-        }
-
-    # general fact topic fallback
-    facts = [_tidy_sentence(f) for f in info.get("facts", []) if str(f).strip()]
-    if not facts:
-        facts = [f"{info.get('subject', 'This')} is stranger than it looks."]
-
-    hook = _tidy_sentence(info.get("hook") or f"You need to hear this about {info.get('subject', 'this')}.")
-    setup = _tidy_sentence(info.get("setup") or "Here is what is really going on.")
-    reaction = _tidy_sentence(info.get("reaction") or "That one detail changes everything.")
-    why = _tidy_sentence(info.get("why") or "It matters more than most people realize.")
-    payoff = _tidy_sentence(info.get("payoff") or "Follow for one more fact tomorrow.")
-
-    bridge = BRIDGES[sum(ord(c) for c in info.get("key", "x")) % len(BRIDGES)]
-
-    parts = [hook, setup, facts[0], reaction]
-    if len(facts) > 1:
-        parts.append(facts[1])
-    if len(facts) > 2:
-        parts.append(facts[2])
-    parts.extend([why, bridge, payoff])
-
-    script = " ".join(p for p in parts if p)
-    # Aim for 35 seconds at ~165 words per minute (about 95 words).
-    if _word_count(script) < 88:
-        extra = "And once you see it, you cannot unsee it."
-        if script.endswith(payoff):
-            script = f"{script[:-len(payoff)].rstrip()} {extra} {payoff}"
-        else:
-            script = f"{script} {extra}"
-    if _word_count(script) > 112:
-        script = " ".join([hook, setup] + facts + [why, payoff])
-
-    # Keep it under 60 seconds even if the voice speaks slowly.
-    if _word_count(script) > 150:
-        script = " ".join([hook] + facts + [payoff])
-
-    script = " ".join(script.split())
-
-    # Build tags and title using the original helpers (imported from the
-    # top-level writer module in the package; here we inline them minimally).
-    tags: list[str] = []
-    # pull 5 tags from trending + subject keywords
-    pool: list[str] = []
-    pool.extend(info.get("trending_tags") or [])
-    pool.extend(STORYTIME_TAGS)
-    for word in re.findall(r"[A-Za-z]{3,}", info.get("subject", "")):
-        pool.append(word.lower())
-    for raw in pool:
-        tag = _clean_tag(raw)
-        if tag and tag not in tags and len(tag) >= 3:
-            tags.append(tag)
-        if len(tags) == 5:
-            break
-    counter = len(tags) + 1
-    while len(tags) < 5:
-        candidate = f"fact{counter}"
-        counter += 1
-        if candidate not in tags:
-            tags.append(candidate)
-
-    # title: SEO subject plus curiosity, always ending in #Shorts
-    subject = str(info.get("subject", "A fact you never knew")).strip().rstrip(".")
-    endings = [" (You Won't Forget This)", " - The Truth Is Wild",
-               " (Most People Get This Wrong)", " - What Science Says"]
-    seed = sum(ord(ch) for ch in info.get("key", subject))
-    ending = endings[seed % len(endings)]
-    limit = 100 - len(" #Shorts")
-    base = subject
-    if len(base) + len(ending) > limit and len(base) > 55:
-        ending = ""
-    if len(base) + len(ending) > limit:
-        base = base[:limit].rsplit(" ", 1)[0].rstrip(" ,.-\"")
-    title = f"{base}{ending} #Shorts"
-    if not title.endswith("#Shorts"):
-        title = f"{title} #shorts"
-    title = title[:100]
-
-    hashtags = " ".join(f"#{tag.replace(' ', '')}" for tag in tags)
-    description = (
-        f"{hook}\n\n{script}\n\nFollow for one new fact every day.\n\n#Shorts " + hashtags
-    )
-
-    result = {
-        "key": info.get("key", ""),
-        "topic": info.get("subject", ""),
-        "category": info.get("category", ""),
-        "hook": hook,
-        "script": script,
-        "title": title,
-        "tags": tags,
-        "description": description,
-        "word_count": _word_count(script),
-        "estimated_seconds": round(_word_count(script) / 165 * 60, 1),
-    }
-    log(f"script ready: {result['word_count']} words, ~{result['estimated_seconds']}s, title={title!r}")
-    return result
-
-
-if __name__ == "__main__":
-    sample = {
-        "key": "demo|truth|v0",
-        "subject": "Your brain uses 20 percent of your body's energy",
-        "category": "mind-blowing facts",
-        "keywords": ["brain", "energy"],
-        "facts": ["It is only about 2 percent of your body weight.",
-                  "That tiny organ burns roughly 320 calories every day.",
-                  "Hard focus can drain the fuel faster than exercise."],
-        "why": "That is why skipping meals makes your thinking slow and fuzzy.",
-        "hook": "Nobody tells you this about your brain's energy use.",
-        "setup": "Here is the part that gets left out.",
-        "reaction": "Most people learn this far too late.",
-        "payoff": "Now you know the truth. Follow for one more fact tomorrow.",
-        "trending_tags": ["health"],
-        "world_rule": "In this town, every time you tell a lie your shadow grows darker",
-    }
-    print(json.dumps(write_script(sample), indent=2))"
+IiIiQWdlbnQgMiAtIFdyaXRlci4KClR1cm5zIGEgcmVzZWFyY2hlZCBSb2Js
+b3ggc3Rvcnl0aW1lIHRvcGljIGludG8gYSA3NS0xMTAgc2Vjb25kICgxOTAt
+MjYwIHdvcmQpCnZlcnRpY2FsIFNob3J0IHNjcmlwdCB3aXRoIGEgd29ybGQt
+cnVsZSBob29rLCBlc2NhbGF0aW5nIHN0YWtlcywgYW5kIGEKc2hvY2tpbmcg
+dHdpc3QuCgpPdXRwdXQgY29udHJhY3QKLS0tLS0tLS0tLS0tLS0tCiogYGBo
+b29rYGAgICAgICAgICAgICAgOiB0aGUgZmlyc3QgMyBzZWNvbmRzLCBvbmUg
+c2VudGVuY2UgaW50cm9kdWNpbmcgdGhlCiAgd29ybGQgcnVsZSBvciBteXN0
+ZXJ5LgoqIGBgc2NyaXB0YGAgICAgICAgICAgIDogdGhlIGZ1bGwgdm9pY2Vv
+dmVyLCAxOTAtMjYwIHdvcmRzICg7NS0xMTAgc2Vjb25kcykuCiogYGB0aXRs
+ZWBgICAgICAgICAgICAgOiBhbiBTRU8gdGl0bGUgZW5kaW5nIHdpdGggYGAj
+c2hvcnRzYGAuCiogYGB0YWdzYGAgICAgICAgICAgICAgOiBleGFjdGx5IDUg
+dHJlbmRpbmcgUm9ibG94IC8gc3Rvcnl0aW1lIHRhZ3MuCiogYGBkZXNjcmlw
+dGlvbmBgICAgICAgOiByZWFkeSBmb3IgdGhlIFlvdVR1YmUgdXBsb2FkIHBh
+eWxvYWQuCiIiIgoKZnJvbSBfX2Z1dHVyZV9fIGltcG9ydCBhbm5vdGF0aW9u
+cwoKaW1wb3J0IGpzb24KaW1wb3J0IHJlCmZyb20gdHlwaW5nIGltcG9ydCBB
+bnkKCiMgLS0tLSBSb2Jsb3ggc3Rvcnl0aW1lIHNwZWNpZmljIGNvbnN0YW50
+cyAtLS0tClNUT1JZVElNRV9UQUdTID0gWyJyb2Jsb3giLCAic3Rvcnl0aW1l
+IiwgImdhbWluZyIsICJzaG9ydHMiLCAibXlzdGVyeSJdClNUT1JZVElNRV9S
+RVNFUlZFRCA9IHsicm9ibG94IiwgInN0b3J5dGltZSIsICJnYW1pbmciLCAi
+c2hvcnRzIiwgInZpcmFsIiwgInRyZW5kaW5nIn0KU1RPUllUSU1FX09QRU5F
+UlMgPSBbCiAgICAiSW4gdGhpcyB0b3duLCAiLAogICAgIlRoZSBydWxlIGlu
+IHRoaXMgdG93biBpcywgIiwKICAgICJOb2JvZHkgdGFsa3MgYWJvdXQgdGhl
+IHRpbWUgd2hlbiwgIiwKICAgICJJZiB5b3UgZXZlciBnbyB0byB0aGlzIHRv
+d24sICIsCl0KU1RPUllUSU1FX0VORElOR1MgPSBbCiAgICAiIC0gVGhlIFRy
+ndXRoIENvbWVzIE91dCIsCiAgICAiIC0gWW91IE5ldmVyIEtuZXciLAogICAg
+IiAtIFRoZSBSdWxlIEZsaXBzIiwKICAgICIgLSBUaGUgU2hhZG93IEdyb3dz
+IiwKXQpTVE9SWVRJTUVfVFdJU1RTID0gWwogICAgIkFuZCB0aGVuIHRoZSB0
+cnV0aCBjYW1lIG91dCwgYW5kIG5vYm9keSBpbiB0b3duIGNvdWxkIHByZXRl
+bmQgaXQgbmV2ZXIgaGFwcGVuZWQuIiwKXQojIFZhcmllZCBlc2NhbGF0aW9u
+IHNlbnRlbmNlcyB1c2VkIHRvIHJlYWNoIHRoZSAxOTAtMjYwIHdvcmQgdGFy
+Z2V0IHdpdGhvdXQKIyByZXBlYXRpbmcgb25lIHBocmFzZS4gRWFjaCBpcyBh
+IGNvbXBsZXRlIHNlbnRlbmNlLgpTVE9SWVRJTUVfRklMTEVSID0gWwogICAg
+IkV2ZXJ5IG1vcm5pbmcgb24gdGhlIHdhbGsgdG8gc2Nob29sLCB0aGUgbWFp
+biBjaGFyYWN0ZXIgY291bnRlZCB0aGUgc2lnbnMgYW5kIHByZXRlbmRlZCBu
+b3QgdG8gbm90aWNlLiIsCiAgICAiQXQgZmlyc3QgaXQgd2FzIGVhc3kgdG8g
+bGF1Z2ggb2ZmLCBhIHdlaXJkIGNvaW5jaWRlbmNlIHRoYXQgbWVhbnQgbm90
+aGluZyBhdCBhbGwuIiwKICAgICJCdXQgY29pbmNpZGVuY2VzIGhhdmUgYSB3
+YXkgb2YgcmVwZWF0aW5nIHdoZW4gbm9ib2R5IGVsc2UgaXMgcGF5aW5nIGF0
+dGVudGlvbi4iLAogICAgIlRoZSBtYWluIGNoYXJhY3RlciBzdGFydGVkIGtl
+ZXBpbmcgYSBzbWFsbCBub3RlYm9vayBhbmQgd3JvdGUgZG93biBldmVyeSBz
+aW5nbGUgc3RyYW5nZSBtb21lbnQuIiwKICAgICJTb21lIG5pZ2h0cyB0aGUg
+dG93biBmZWx0IG5vcm1hbCwgYW5kIHRoYXQgYWxtb3N0IG1hZGUgaXQgd29y
+c2UsIGJlY2F1c2Ugbm9ybWFsIG5ldmVyIGxhc3RlZC4iLAogICAgIkZyaWVu
+ZHMgc3RhcnRlZCBhc2tpbmcgcXVlc3Rpb25zLCBhbmQgdGhlIG1haW4gY2hh
+cmFjdGVyIGhhZCBubyBhbnN3ZXJzIHRoYXQgc291bmRlZCBob25lc3QuIiwK
+ICAgICJJdCB3YXMgZW1iYXJyYXNzaW5nIHRvIGFkbWl0LCBldmVuIHRvIGZh
+bWlseSwgdGhhdCBzb21ldGhpbmcgYXQgaG9tZSBmZWx0IHF1aWV0bHkgd3Jv
+bmcuIiwKICAgICJFYWNoIG5ldyBjbHVlIHBvaW50ZWQgc29tZXdoZXJlIGZh
+bWlsaWFyLCBhbmQgdGhhdCB3YXMgdGhlIHBhcnQgdGhhdCBodXJ0IHRoZSBt
+b3N0LiIsCiAgICAiTG9va2luZyBiYWNrLCB0aGUgd2FybmluZyBzaWducyBo
+YWQgYmVlbiB0aGVyZSBmb3IgeWVhcnMsIGhpZGluZyBiZWhpbmQgb3JkaW5h
+cnkgZGF5cy4iLAogICAgIlRoZSB0b3duIGtlcHQgaXRzIHNlY3JldHMgdGhl
+IHdheSBpdCBrZXB0IGl0cyB3ZWF0aGVyLCBxdWlldGx5IGFuZCB3aXRob3V0
+dhhcm5pbmcuIiwKICAgICJOb2JvZHkgd2FudGVkIHRvIGJlIHR0IGZpcnN0
+CB0byBzYXkgdGhlIHN0cmFuZ2UgcGFydCBvdXQgbG91ZC4iLAogICAgIlNvIHRoZSBtYWluIGNoYXJhY3RlciB3YWl0ZWQsIHdhdGNoZWQsIGFuZCBob3BlZCB0aGUgcGF0dGVybiB3b3VsZCBmaW5hbGx5IGJyZWFrIG9uIGl0cyBvd24uIiwKXQojIExlZ2FjeSBmYWxsYmFjayBmb3Igbm9uLXN0b3J5dGltZSBSb2Jsb3ggaWRlYXMKQlJJREdFUyA9IFsKICAgICJUaGF0IG9uZSBkZXRhaWwgaXMgZWFzeSB0byBjaGVjay4iLAogICAgIkl0IHNvdW5kcyBzbWFsbCwgYnV0IGl0IGNoYW5nZXMgdGhlIG91dGNvbWUuIiwKICAgICJNb3N0IBlb3BsZSBuZXZlY2F0aW9uIHRoZXNlIHR3byB0aGluZ3MuIiwKICAgICJBbmQgdGhpcyBoYXBwZW5zIG1vcmUgb2Z0ZW4gdGhhbiB5b3UgdGhpbmsuIiwKXQoKCmRlZiBsb2cobWVzc2FnZTogc3RyKSAtPiBOb25lOgogICAgcHJpbnQoZiJbd3JpdGVyXSB7bWVzc2FnZX0iLCBmbHVzaD1UcnVlKQoKCmRlZiBfdGlkeV9zZW50ZW5jZSh0ZXh0OiBzdHIpIC0+IHN0cjoKICAgICIiIk5vcm1hbGlzZSB3aGl0ZXNwYWNlIGFuZCBlbnN1cmUgdHJhaWxpbmcgcHVuY3R1YXRpb24uIiIiCiAgICB0ZXh0ID0gIiAiLmpvaW4oc3RyKHRleHQpLnNwbGl0KCkpCiAgICBpZiB0ZXh0IGFuZCB0ZXh0Wy0xXSBub3QgaW4gIi4hPyI6CiAgICAgICAgdGV4dCArPSAiLiIKICAgIHJldHVybiB0ZXh0CgoKZGVmIF93b3JkX2NvdW50KHRleHQ6IHN0cikgLT4gaW50OgogICAgcmV0dXJuIGxlbihyZS5maW5kYWxsKHIiW0EtWmEt
+ejAtOSctXSsiLCB0ZXh0KSkKCgpkZWYgX2NsZWFuX3RhZyh0YWc6IHN0cikg
+LT4gc3RyOgogICAgdGFnID0gcmUuc3ViKHIiW15BLVphLXowLTkgXSsiLCAi
+Iiwgc3RyKHRhZykpLnN0cmlwKCkubG93ZXIoKQogICAgcmV0dXJuIHRhZ1s6
+MjRdCgoKZGVmIF9waWNrX29wZW5lcih3b3JsZF9ydWxlOiBzdHIpIC0+IHN0
+cjoKICAgICIiIlN0YXJ0IGltbWVkaWF0ZWx5IHdpdGggdGhlIHdvcmxkIHJ1
+bGUsIHdpdGhvdXQgZHVwbGljYXRpbmcgaXQuCgogICAgSWYgdGhlIHJ1bGUg
+YWxyZWFkeSBiZWdpbnMgd2l0aCBhbiBvcGVuZXIgKHRoZSBjb21tb24gY2Fz
+ZTogdGhlIHZpcmFsCiAgICB0aXRsZSBhbHJlYWR5IHNheXMgIkluIHRoaXMg
+dG93biwgLi4uIiksIHVzZSB0aGUgcnVsZSBhcy1pcy4KICAgICIiIgogICAg
+cnVsZSA9ICIgIi5qb2luKHN0cih3b3JsZF9ydWxlKS5zcGxpdCgpKS5yc3Ry
+aXAoIiAuOiE/OyIpCiAgICBsb3cgPSBydWxlLmxvd2VyKCkKICAgIGZvciBv
+cGVuZXIgaW4gU1RPUllUSU1FX09QRU5FUlM6CiAgICAgICAgaWYgbG93LnN0
+YXJ0c3dpdGgob3BlbmVyLnN0cmlwKCkubG93ZXIoKSk6CiAgICAgICAgICAg
+IHjldHVybiBmIntydWxlfToiCiAgICByZXR1cm4gZiJ7U1RPUllUSU1FX09Q
+RU5FUlNbMF19e3J1bGV9OiIKCgpkZWYgX3BpY2tfZW5kaW5nKCkgLT4gc3Ry
+OgogICAgIiIiUmV0dXJuIHRoZSB0d2lzdCBzZW50ZW5jZSB0aGF0IGNsb3Nl
+cyB0aGUgc3Rvcnl0aW1lIHNjcmlwdC4iIiIKICAgIHJldHVybiBTVE9SWVRJ
+TUVfVFdJU1RTWzBdCgoKZGVmIF9waWNrX3RhZ3MoaW5mbzogZGljdFtzdHIs
+IEFueV0pIC0+IGxpc3Rbc3RyXToKICAgICIiIlJldHVybiBleGFjdGx5IDUg
+dW5pcXVlLCBsb3dlcmNhc2Ugc3Rvcnl0aW1lIHRhZ3MuIiIiCiAgICBwb29s
+OiBsaXN0W3N0cl0gPSBbXQogICAgcG9vbC5leHRlbmQoaW5mby5nZXQoInRy
+ZW5kaW5nX3RhZ3MiKSBvciBbXSkKICAgIHBvb2wuZXh0ZW5kKFNUT1JZVElN
+RV9UQUdTKQogICAgZm9yIHdvcmQgaW4gcmUuZmluZGFsbChyIltBLVphLXpd
+ezMsfSIsIGluZm8uZ2V0KCJzdWJqZWN0IiwgIiIpKToKICAgICAgICBwb29s
+LmFwcGVuZCh3b3JkLmxvd2VyKCkpCiAgICB0YWdzOiBsaXN0W3N0cl0gPSBb
+XQogICAgZm9yIHJhdyBpbiBwb29sOgogICAgICAgIHRhZyA9IF9jbGVhbl90
+YWcocmF3KQogICAgICAgIGlmIHRhZyBhbmQgdGFnIG5vdCBpbiB0YWdzIGFu
+ZCBsZW4odGFnKSA+PSAzOgogICAgICAgICAgICB0YWdzLmFwcGVuZCh0YWcp
+CiAgICAgICAgaWYgbGVuKHRhZ3MpID09IDU6CiAgICAgICAgICAgIGJyZWFr
+CiAgICB3aGlsZSBsZW4odGFncykgPCA1OgogICAgICAgIHRhZ3MuYXBwZW5k
+KGYic3Rvcnl7bGVuKHRhZ3MpICsgMX0iKQogICAgcmV0dXJuIHRhZ3NbOjVd
+CgoKZGVmIF9waWNrX3RpdGxlKHN1YmplY3Q6IHN0cikgLT4gc3RyOgogICAg
+IiIiQ2xpY2thYmxlIHRpdGxlIGVuZGluZyB3aXRoICNzaG9ydHMuIiIiCiAg
+ICBlbmRpbmdzID0gU1RPUllUSU1FX0VORElOR1MKICAgIHNlZWQgPSBzdW0o
+b3JkKGNoKSBmb3IgY2ggaW4gc3ViamVjdCkKICAgIGVuZGluZyA9IGVuZGlu
+Z3Nbc2VlZCAlIGxlbihlbmRpbmdzKV0uc3RyaXAoIi4iKQogICAgdHJpbW1l
+ZCA9IHN1YmplY3RbOjYwXS5yc3BsaXQoIiAiLCAxKVswXS5yc3RyaXAoIiAs
+Li0iKQogICAgYmFzZSA9IHRyaW1tZWQgb3Igc3ViamVjdFs6NjBdLnJzdHJp
+cCgiICwuLSIpIG9yICJ0aGUgdG93biBydWxlIgogICAgdGl0bGUgPSBmInti
+YXNlfXtlbmRpbmd9ICNzaG9ydHMiCiAgICByZXR1cm4gdGl0bGVbOjk1XQoKCmRlZiBfZW5z
+dXJlX29yaWdpbmFsKGluZm86IGRpY3Rbc3RyLCBBbnldLCBzY3JpcHQ6IHN0
+cikgLT4gc3RyOgogICAgIiIiUmVtb3ZlIGFueSByZWZlcmVuY2UgZmFjdCBx
+ndW90ZWQgd29yZC1mb3Itd29yZCAoY2FzZS1pbnNlbnNpdGl2ZSkuCgogICAgT25seSB0aGUgbWF0Y2hlZCBzZW50ZW5jZSBpcyByZW1vdmVkOyB0aGUgcmVz
+cnQgZW9yIHRoZSBzY3JpcCBpcyBhbGxldCBmb3IgdGhlIGVsc2Ugc2lnIGF0
+IGhlYXJpbmcgY29tcHV0ZSB0aGUgd2FybmluZy4iLAogICAgIiIiCiAgICBm
+b3IgcmVmIGluIGluZm8uZ2V0KCJmYWN0cyIpIG9yIFtdOgogICAgICAgIHJlZl9jbGVhbiA9ICIgIi5qb2luKHN0cihmyZWYpLnNw
+bGl0KCkpCiAgICAgICAgICAgIHNjcmlwdCA9ICIgIi5qb2luKGNsZWFuZWQuc3BsaXQoKSkgaWYgY2xlYW5lZC5zdHJpcCgpIGVsc2Ugc2NyaXB0CiAgICByZXR1cm4gc2NyaXB0CgoKZGVmIHdyaXRlX3Jv
+YmxveF9zdG9yeXRpbWVfc2NyaXB0KGluZm86IGRpY3Rbc3RyLCBBbnldKSAt
+PiBkaWN0W3N0ciwgQW55XToKICAgICIiIldyaXRlIGEgNzUtMTEwIHNlY29u
+ZCBSb2Jsb3ggc3Rvcnl0aW1lIHNjcmlwdC4KCiAgICBGb3JtdWxhOgogIC
+AgMS4gSW1tZWRpYXRlIFdvcmxkLVJ1bGUgSG9vayAoZmlyc3QgM3MpOiBzdGF
+dCB3aXRoIGEgc3RyYW5nZSBydWxlIG9yIG15c3RlcnkuCiAgICAyLiBFc2Nh
+bGF0aW5nIFN0YWtlczogc2hvdyB0aGUgbWFpbiBjaGFyYWN0ZXIgZ3Jvd2lu
+ZyB1cCBhbmQgbm90aWNpbmcgc29tZXRoaW5nCiAgICAgICBzdXNwaWNpb3Vz
+IG9yIGVtYmFycmFzc2luZyBhYm91dCBzb21lb25lIGNsb3NlLgogICAgMy4g
+SGVhcnR3YXJtaW5nIC8gU2hvY2tpbmcgVHdpc3Q6IHJldmVhbCB0aGUgaGlk
+ZGVuIHRydXRoIHRoYXQgZmxpcHMgdGhlIHN0b3J5LgogICAgNC4gT3JpZ2lu
+YWxpdHk6IG5ldmVyIGNvcHkgbmFtZXMgb3IgZXhhY3Qgc2VudGVuY2VzIGZy
+b20gdGhlIHJlZmVyZW5jZS4KICAgICIiIgogICAgd29ybGRfcnVsZSA9IHN0
+cihpbmZvLmdldCgid29ybGRfcnVsZSIpIG9yICIiKS5zdHJpcCgpWzo0
+MF0KCiAgICBob29rID0gX3BpY2tfb3BlbmVyKHdvcmxkX3J1bGUpCiAgICBz
+ZXR1cCA9IF90aWR5X3NlbnRlbmNlKAogICAgICAgIGluZm8uZ2V0KCJzZXR1
+cCIpIG9yICJUaGUgbWFpbiBjaGFyYWN0ZXIgbm90aWNlcyBzb21ldGhpbmc
+c3RyYW5nZSBhYm91dCB0aGVpciBiZXN0IGZyaWVuZC4iCiAgICApCiAgICBy
+ZWFjdGlvbiA9IF90aWR5X3NlbnRlbmNlKAogICAgICAgIGluZm8uZ2V0KCJy
+ZWFjdGlvbiIpIG9yICJUaGUgaGlkZGVuIHRydXRoIGNoYW5nZXMgZXZlcnl0
+aGluZy4iCiAgICApCiAgICBwYXlvZmYgPSBfcGlja19lbmRpbmcoKQoKICAg
+ICMgQnVpbGQgYm9keTogaG9vayArIGVzY2FsYXRpbmcgc3Rha2VzICsgdHdp
+c3QKICAgIGlmIHNldHVwLmxvd2VyKCkuc3RhcnRzd2l0aCgidGhlIG1haW4g
+Y2hhcmFjdGVyIik6CiAgICAgICAgZ3Jvd25fdXAgPSBfdGlkeV9zZW50ZW5j
+ZShmIkFzIHRoZXkgZ3JldyB1cCwge3NldHVwWzBdLmxvd2VyKCl9e3NldHVw
+WzE6XX0iKQogICAgZWxzZToKICAgICAgICBncm93bl91cCA9IHNldHVwCiAg
+ICBib2R5OiBsaXN0W3N0cl0gPSBbCiAgICAgICAgaG9vaywKICAgICAgICBn
+cm93bl91cCwKICAgICAgICBfdGlkeV9zZW50ZW5jZSgiVGhlIHRoaW5nIHRo
+ZXkgc2F3IHdhcyBlbWJhcnJhc3NpbmcgYW5kIGhhcmQgdG8gZXhwbGFpbi4i
+KSwKICAgICAgICBfdGlkeV9zZW50ZW5jZSgiVGhleSBrZXB0IGl0IHRvIHRl
+bWNlcHRpb25hbCBhZmYgX3RpbWVzIGl0IChxdWlldGx5IGFzIGNoYXJhY3Rl
+ZCBhdCBwYWNpZmljYXRpb25fIBsb2NrfVxuXG57c2NyaXB0fVxuXG4jU2hvcnRz
+iwKICAgICAgICAgICAgIndvcmRfY291bnQiOiBfd29yZF9jb3VudChzY3Jp
+cHQpLAogICAgICAgICAgICAiZXN0aW1hdGVkX3NlY29uZHMiOiByb3VuZChf
+d29yZF9jb3VudChzY3JpcHQpIC8gMTY1ICogNjAsIDEpLAogICAgfQogICAgbG9nKGYi
+c3Rvcnl0aW1lIHNjcmlwdCByZWFkeToge3Jlc3VsdFsnd29yZF9jb3VudCdd
+fSB3b3JkcywgfntyZXN1bHRbJ2VzdGltYXRlZF9zZWNvbmRzJ119cywgdGl0
+bGU9e3RpdGxlIXJ9IikKICAgIHJldHVybiByZXN1bHQKCgppZiBfX25hbWVfXyA9PSAiX19tYWluX18iOgogICAgc2Ft
+cGxlID0gewogICAgICAgICJrZXkiOiAiZGVtb3x0cnV0aHx2MCIsCiAgICAg
+ICAgInN1YmplY3QiOiAiWW91ciBicmFpbiB1c2VzIDIwIHBlcmNlbnQgb2Yg
+eW91ciBib2R5J3MgZW5lcmd5IiwKICAgICAgICAiY2F0ZWdvcnkiOiAibWlu
+ZC1ibG93aW5nIGZhY3RzIiwKICAgICAgICAia2V5d29yZHMiOiBbImJyYWlu
+IiwgImVuZXJneSJdLAogICAgICAgICJmYWN0cyI6IFsiSXQgaXMgb25seSBh
+Ym91dCAyIHBlcmNlbnQgb2YgeW91ciBib2R5IHdlaWdodC4iLAogICAgICAg
+ICAgICAgICAgICAiVGhhdCB0aW55IG9yZ2FuIGJ1cm5zIHJvdWdobHkgMzIw
+IGNhbG9yaWVzIGV2ZXJ5IGRheS4iLAogICAgICAgICAgICAgICAgICAiSGFy
+ZCBmb2N1cyBjYW4gZHJhaW4gdGhlIGZ1ZWwgZmFzdGVyIHRoYW4gZXhlcmNp
+c2UuIl0sCiAgICAgICAgIndoeSI6ICJUaGF0IGlzIHdoeSBza2lwcGluZyBt
+ZWFscyBtYWtlcyB5b3VyIHRoaW5raW5nIHNsb3cgYW5kIGZ1enp5LiIsCiAg
+ICAgICAgImhvb2siOiAiTm9ib2R5IHRlbGxzIHlvdSB0aGlzIGFib3V0IHlv
+dXIgYnJhaW4ncyBlbmVyZ3kgdXNlLiIsCiAgICAgICAgInNldHVwIjogIkhl
+cmUgaXMgdGhlIHBhcnQgdGhhdCBnZXRzIGxlZnQgb3V0LiIsCiAgICAgICAg
+InJlYWN0aW9uIjogIk1vc3QgcGVvcGxlIGxlYXJuIHRoaXMgZmFyIHRvbyBs
+YXRlLiisCiAgICAgICAgInBheW9mZiI6ICJOb3cgeW91IGtub3cgdGhlIHRy
+ndXRoLiBGb2xsb3cgZm9yIG9uZSBtb3JlIGZhY3QgdG9tb3Jyb3cuIiwKICAg
+ICAgICAidHJlbmRpbmdfdGFncyI6IFsiaGVhbHRoIl0sCiAgICAgICAgIndv
+cmxkX3J1bGUiOiAiSW4gdGhpcyB0b3duLCBldmVyeSB0aW1lIHlvdSB0ZWxs
+IGEgbGllIHlvdXIgc2hhZG93IGdyb3dzIGRhcmtlciIsCiAgICB9CiAgICBw
+cmludChqc29uLmR1bXBzKHdyaXRlX3NjcmlwdChzYW1wbGUpLCBpbmRlbnQ9
+MikpIg==
