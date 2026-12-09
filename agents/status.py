@@ -5,9 +5,9 @@ result is written to ``docs/status.json``, which ``docs/index.html`` fetches
 every 30 seconds.
 
 While the factory runs in GitHub Actions the module also commits and pushes
-``docs/status.json`` after every 2 videos, so the public page updates during
-the run. A failed push never stops the factory: it is logged once and then
-disabled for the rest of the run.
+``docs/status.json`` and the idea queue after every 2 videos, so the public
+page updates during the run. A failed push never stops the factory: it is
+logged once and then disabled for the rest of the run.
 
 Push controls
 -------------
@@ -27,6 +27,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_PATH = ROOT / "docs" / "status.json"
+QUEUE_PATH = ROOT / "data" / "idea_queue.json"
+QUEUE_MIRROR_PATH = ROOT / "docs" / "idea_queue.json"
 HISTORY_PATH = ROOT / "data" / "history.json"
 OVERFLOW_DIR = ROOT / "overflow_videos"
 
@@ -46,6 +48,7 @@ DEFAULTS: dict[str, Any] = {
 }
 
 _push_disabled = False
+_pull_disabled = False
 _videos_since_push = 0
 
 
@@ -196,6 +199,66 @@ def mark_video(key: str = "", title: str = "", video_status: str = "",
     return True
 
 
+def _read_list(path: Path) -> list[str]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [str(item).strip() for item in data if str(item).strip()]
+
+
+def read_queue() -> list[str]:
+    """Read the custom idea queue (the data/ file is the source of truth)."""
+    return _read_list(QUEUE_PATH)
+
+
+def save_queue(items: list[str]) -> None:
+    """Save the queue and the docs/ mirror that the dashboard reads."""
+    clean = [str(item).strip() for item in items if str(item).strip()]
+    for path in (QUEUE_PATH, QUEUE_MIRROR_PATH):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(dir=str(path.parent), prefix=".queue-", suffix=".json")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(clean, fh, indent=2, ensure_ascii=False)
+                fh.write("\n")
+            os.replace(tmp_path, path)
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+
+
+def pop_idea() -> str:
+    """Remove and return the oldest custom idea, or an empty string."""
+    items = read_queue()
+    while items:
+        idea = str(items.pop(0)).strip()
+        save_queue(items)
+        if idea:
+            log(f"custom idea taken from the queue: {idea[:70]}")
+            return idea
+    return ""
+
+
+def pull(branch: str | None = None) -> bool:
+    """Pull the latest queue and status from origin before a cycle."""
+    global _pull_disabled
+    if _pull_disabled or not _push_allowed():
+        return False
+    branch = branch or os.environ.get("GITHUB_REF_NAME") or "main"
+    try:
+        result = _git(["pull", "--rebase", "--autostash", "origin", branch])
+        if result.returncode != 0:
+            raise RuntimeError((result.stderr or result.stdout or "git pull failed").strip())
+        return True
+    except Exception as exc:  # noqa: BLE001 - a pull must never stop the factory
+        log(f"status pull disabled: {exc}")
+        _pull_disabled = True
+        return False
+
+
 def _after_video() -> None:
     global _videos_since_push
     _videos_since_push += 1
@@ -222,7 +285,7 @@ def _git(args: list[str], check: bool = False) -> subprocess.CompletedProcess[st
 
 
 def push(message: str = "chore: update live status", force: bool = False) -> bool:
-    """Commit and push docs/status.json. Returns True when a push happened."""
+    """Commit and push docs/status.json and the queue. Returns True on success."""
     global _push_disabled
     if not force and not _push_allowed():
         return False
@@ -231,14 +294,14 @@ def push(message: str = "chore: update live status", force: bool = False) -> boo
 
     branch = os.environ.get("GITHUB_REF_NAME") or "main"
     try:
-        _git(["add", "docs/status.json"])
+        _git(["add", "docs/status.json", "docs/idea_queue.json", "data/idea_queue.json"])
         staged = _git(["diff", "--cached", "--quiet"])
         if staged.returncode == 0:
             return False
         _git(["-c", "user.name=github-actions[bot]",
               "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
               "commit", "-m", f"{message} [skip ci]"])
-        for _ in range(2):
+        for _ in range(3):
             _git(["pull", "--rebase", "--autostash", "origin", branch])
             pushed = _git(["push", "origin", f"HEAD:{branch}"])
             if pushed.returncode == 0:
