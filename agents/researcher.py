@@ -4,8 +4,9 @@ Finds a fresh, high-retention viral topic for a YouTube Short.
 
 Sources
 -------
-* ``data/idea_queue.json``: custom ideas from the dashboard. These always win
-  and are removed from the queue as soon as they are used.
+* ``data/idea_queue.json``: custom ideas from the dashboard. These always win.
+* YouTube Shorts search for viral Roblox videos (no API key, no quota).
+  See ``get_viral_roblox_topic`` for the search and detail chain.
 * Google Trends daily RSS feed (live trending searches).
 * Reddit r/todayilearned (live viral "did you know" facts).
 
@@ -31,7 +32,9 @@ from typing import Any
 
 import requests
 
-from agents import status
+from agents import roblox, status
+
+ROBLOX_CATEGORY = roblox.ROBLOX_CATEGORY
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
@@ -376,6 +379,11 @@ def record_selection(topic: dict[str, Any]) -> dict[str, Any]:
         "selected_at": _now_iso(),
         "status": "selected",
     }
+    inspiration = topic.get("inspiration") or {}
+    if inspiration.get("video_id"):
+        entry["inspiration_id"] = inspiration["video_id"]
+        entry["inspiration_url"] = inspiration.get("url", "")
+        entry["inspiration_views"] = inspiration.get("views", 0)
     history["topics"].append(entry)
     save_history(history)
     return entry
@@ -537,6 +545,41 @@ def _idea_topic(idea: str, used: set[str]) -> dict[str, Any]:
     }
 
 
+def get_viral_roblox_topic(history: dict[str, Any] | None = None,
+                           second_pass: bool = False) -> dict[str, Any] | None:
+    """Find a viral Roblox Short and turn its concept into a fresh topic.
+
+    Videos and topics already adapted are skipped, so the same inspiration
+    video is never used twice. Returns None when the hunt finds nothing.
+    """
+    history = history or load_history()
+    used_ids = {str(e.get("inspiration_id")) for e in history["topics"]
+                if e.get("inspiration_id")}
+    used_topics = {_slug(str(e.get("topic", ""))) for e in history["topics"]}
+
+    try:
+        rows = roblox.candidates()
+    except Exception as exc:  # noqa: BLE001 - a blocked search never stops the run
+        log(f"Roblox hunt failed: {exc}")
+        return None
+
+    for row in rows:
+        premise = roblox._clean_title(row["title"])
+        if row["video_id"] in used_ids or _slug(premise) in used_topics:
+            continue
+        details = roblox.details(row["video_id"])
+        topic = roblox._topic(row, details)
+        if second_pass:
+            topic["key"] = f"{topic['key']}|v1"
+        if topic["key"] in used_keys(history):
+            continue
+        log(f"Roblox inspiration: {row['title'][:60]} "
+            f"({row.get('views_text') or row.get('views')} from {row.get('query')})")
+        return topic
+    log("no unused viral Roblox Short found; using the topic catalog")
+    return None
+
+
 def get_fresh_topic() -> dict[str, Any]:
     """Return a never-used topic and write it to history.
 
@@ -557,6 +600,14 @@ def get_fresh_topic() -> dict[str, Any]:
         status.write(current_agent="Researcher", current_topic=chosen["subject"])
         log(f"custom topic: {chosen['subject']} (category={chosen['category']})")
         return chosen
+
+    viral = get_viral_roblox_topic(history)
+    if viral:
+        record_selection(viral)
+        status.write(current_agent="Researcher", current_topic=viral["subject"])
+        log(f"roblox remix topic: {viral['subject']} "
+            f"(from {viral['inspiration']['url']})")
+        return viral
 
     recent_categories = [e.get("category") for e in history["topics"][-6:]]
 
