@@ -430,7 +430,347 @@ def _fetch_reddit_til(session: requests.Session) -> list[str]:
     titles: list[str] = []
     for child in children:
         title = str(child.get("data", {}).get("title", "")).strip()
-        title = re.sub(r"^TIL (that )?") if False else re.sub(r"^TIL (that )", "", title, flags=re.IGNORECASE).strip()
+        title = re.sub(r"^TIL (that )?", "", title, flags=re.IGNORECASE).strip()
         if title:
             titles.append(title)
     return titles[:15]
+
+
+def fetch_trending_signals(max_age: float = _TREND_TTL) -> dict[str, Any]:
+    """Fetch live trending signals. Failures are normal and never fatal."""
+    cached_at = float(_TREND_CACHE.get("ts") or 0)
+    if cached_at and (datetime.now(timezone.utc).timestamp() - cached_at) < max_age:
+        return _TREND_CACHE
+
+    titles: list[str] = []
+    sources: list[str] = []
+    with requests.Session() as session:
+        session.headers.update({"User-Agent": USER_AGENT, "Accept": "*/*"})
+        for name, fetcher in (("google-trends", _fetch_google_trends),
+                              ("reddit-todayilearned", _fetch_reddit_til)):
+            try:
+                found = fetcher(session)
+                if found:
+                    titles.extend(found)
+                    sources.append(name)
+            except Exception as exc:  # noqa: BLE001 - live source, best effort
+                log(f"live source {name} unavailable: {exc}")
+
+    stop = {"the", "and", "for", "with", "that", "this", "from", "your", "you",
+            "are", "was", "has", "have", "how", "why", "what", "his", "her", "its",
+            "not", "but", "all", "can", "will", "just", "new", "now", "one"}
+    keywords: list[str] = []
+    for title in titles:
+        for word in re.findall(r"[A-Za-z][A-Za-z0-9-]{2,}", title):
+            low = word.lower().strip("-")
+            if low not in stop and low not in keywords:
+                keywords.append(low)
+    keywords = keywords[:40]
+    _TREND_CACHE.update({"ts": datetime.now(timezone.utc).timestamp(),
+                         "keywords": keywords, "titles": titles[:30],
+                         "sources": sources})
+    log(f"trending signals: {len(titles)} live headlines from {sources or 'none'}")
+    return _TREND_CACHE
+
+
+def _make_topic(entry: dict[str, Any], angle: dict[str, str],
+                variant: int = 0) -> dict[str, Any]:
+    subject = entry["subject"].strip().rstrip(".")
+    subject_lower = subject[0].lower() + subject[1:] if subject else subject
+    category = entry["category"]
+    fmt = {"subject": subject, "subject_lower": subject_lower, "category": category}
+    hook = angle["hook"].format(**fmt)
+    if variant:
+        hook = f"Part {variant}. {hook}"
+    key = f"{_slug(subject)}|{angle['key']}|v{variant}"
+    return {
+        "key": key,
+        "subject": subject,
+        "angle": angle["key"],
+        "category": category,
+        "keywords": list(entry["keywords"]),
+        "facts": list(entry["facts"]),
+        "why": entry["why"],
+        "hook": hook,
+        "setup": angle["setup"].format(**fmt),
+        "reaction": angle["reaction"].format(**fmt),
+        "payoff": angle["payoff"].format(**fmt),
+    }
+
+
+IDEA_CATEGORY_HINTS = (
+    ("tech and AI breakthroughs", ("ai", "robot", "tech", "quantum", "code",
+                                   "phone", "computer", "internet", "software")),
+    ("psychology secrets", ("brain", "psych", "mind", "memory", "emotion",
+                            "habit", "stress", "confidence", "fear")),
+    ("life hacks", ("hack", "productiv", "sleep", "food", "study", "work",
+                    "money", "routine", "morning", "health")),
+)
+
+
+def _hint_matches(low: str, word: str) -> bool:
+    """Match a category hint. Short words like 'ai' need word boundaries."""
+    if len(word) <= 3:
+        return re.search(rf"\b{re.escape(word)}\b", low) is not None
+    return word in low
+
+
+def _idea_topic(idea: str, used: set[str]) -> dict[str, Any]:
+    """Turn a custom idea from the dashboard into a normal topic dict."""
+    subject = " ".join(idea.split()).strip().rstrip(".")[:110]
+    low = subject.lower()
+    category = "mind-blowing facts"
+    for name, words in IDEA_CATEGORY_HINTS:
+        if any(_hint_matches(low, word) for word in words):
+            category = name
+            break
+
+    keywords = [w.lower() for w in re.findall(r"[A-Za-z]{4,}", subject)][:4] or ["facts"]
+    subject_lower = subject[0].lower() + subject[1:] if subject else subject
+    base = f"custom|{_slug(subject)}"
+    key = f"{base}|v0"
+    variant = 0
+    while key in used and variant < 20:
+        variant += 1
+        key = f"{base}|v{variant}"
+
+    return {
+        "key": key,
+        "subject": subject,
+        "angle": "custom",
+        "category": category,
+        "keywords": keywords,
+        "facts": [f"{subject}.",
+                  "The small details decide the result.",
+                  "Once you see it, it is hard to ignore."],
+        "why": "It gives you a new way to look at something you see every day.",
+        "hook": f"Nobody tells you this: {subject_lower}.",
+        "setup": "Here is the part that gets left out.",
+        "reaction": "Most people learn this far too late.",
+        "payoff": "Follow for one more idea like this tomorrow.",
+        "custom_idea": True,
+    }
+
+
+def get_viral_roblox_topic(history: dict[str, Any] | None = None,
+                           second_pass: bool = False) -> dict[str, Any] | None:
+    """Find a viral Roblox Short and turn its concept into a fresh topic.
+
+    Videos and topics already adapted are skipped, so the same inspiration
+    video is never used twice. Returns None when the hunt finds nothing.
+    """
+    history = history or load_history()
+    used_ids = {str(e.get("inspiration_id")) for e in history["topics"]
+                if e.get("inspiration_id")}
+    used_topics = {_slug(str(e.get("topic", ""))) for e in history["topics"]}
+
+    try:
+        rows = roblox.candidates()
+    except Exception as exc:  # noqa: BLE001 - a blocked search never stops the run
+        log(f"Roblox hunt failed: {exc}")
+        return None
+
+    for row in rows:
+        premise = roblox._clean_title(row["title"])
+        if row["video_id"] in used_ids or _slug(premise) in used_topics:
+            continue
+        details = roblox.details(row["video_id"])
+        topic = roblox._topic(row, details)
+        if second_pass:
+            topic["key"] = f"{topic['key']}|v1"
+        if topic["key"] in used_keys(history):
+            continue
+        log(f"Roblox inspiration: {row['title'][:60]} "
+            f"({row.get('views_text') or row.get('views')} from {row.get('query')})")
+        return topic
+    log("no unused viral Roblox Short found; using the topic catalog")
+    return None
+
+
+def _ytdlp_search_storytime(query: str, limit: int = 20) -> list[dict[str, Any]]:
+    """Search YouTube with yt-dlp for storytime Shorts."""
+    try:
+        import yt_dlp
+    except Exception:  # noqa: BLE001 - optional dependency
+        return []
+    options = {"quiet": True, "no_warnings": True, "extract_flat": True,
+               "skip_download": True, "noplaylist": True,
+               "socket_timeout": HTTP_TIMEOUT}
+    try:
+        with yt_dlp.YoutubeDL(options) as ydl:
+            info = ydl.extract_info(f"ytsearch{limit}:{query}", download=False)
+    except Exception as exc:  # noqa: BLE001 - search is best effort
+        log(f"yt-dlp storytime search failed for {query!r}: {str(exc).splitlines()[0][:110]}")
+        return []
+    rows: list[dict[str, Any]] = []
+    for entry in (info or {}).get("entries") or []:
+        if not entry:
+            continue
+        video_id = str(entry.get("id") or "")
+        if not video_id or len(video_id) != 11:
+            continue
+        duration = int(entry.get("duration") or 0)
+        minutes, seconds = divmod(duration, 60)
+        views = int(entry.get("view_count") or 0)
+        upload_date = str(entry.get("upload_date") or "")
+        if len(upload_date) == 8:
+            try:
+                parsed = datetime.strptime(upload_date, "%Y%m%d").replace(
+                    tzinfo=timezone.utc)
+                age = (datetime.now(timezone.utc) - parsed).days
+                published = f"{max(1, age)} days ago"
+            except ValueError:
+                published = upload_date
+        else:
+            published = ""
+        rows.append({
+            "video_id": video_id,
+            "title": str(entry.get("title") or "").strip(),
+            "views": views,
+            "views_text": f"{views:,} views",
+            "length": f"{minutes}:{seconds:02d}" if duration else "",
+            "published": published,
+            "snippet": str(entry.get("description") or "")[:400].strip(),
+            "channel": str(entry.get("uploader") or "").strip(),
+            "query": query,
+        })
+    log(f"yt-dlp storytime search returned {len(rows)} result(s) for {query!r}")
+    return rows
+
+
+def _storytime_candidates(history: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Collect storytime Shorts from every query, skip used video IDs."""
+    history = history or load_history()
+    used_ids = {str(e.get("inspiration_id")) for e in history["topics"]
+                if e.get("inspiration_id")}
+    seen: set[str] = set()
+    rows: list[dict[str, Any]] = []
+    for query in STORYTIME_QUERIES:
+        found = _ytdlp_search_storytime(query)
+        for row in found:
+            if row["video_id"] in used_ids or row["video_id"] in seen:
+                continue
+            if row["views"] < 1000:
+                continue
+            seen.add(row["video_id"])
+            rows.append(row)
+    return rows
+
+
+def get_storytime_topic(history: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """Find a viral Roblox storytime Short and turn its concept into a fresh topic.
+
+    Uses STORYTIME_QUERIES sorted by view count. Skips any video ID already
+    in data/history.json. Returns None when the hunt finds nothing.
+    """
+    try:
+        rows = _storytime_candidates(history)
+    except Exception as exc:  # noqa: BLE001 - a blocked search never stops the run
+        log(f"Storytime hunt failed: {exc}")
+        return None
+
+    # Sort by view count, highest first
+    rows.sort(key=lambda r: r.get("views", 0), reverse=True)
+    for row in rows:
+        details = roblox.details(row["video_id"])
+        topic = roblox._topic(row, details)
+        if topic["key"] in used_keys(history):
+            continue
+        log(f"Storytime inspiration: {row['title'][:60]} "
+            f"({row.get('views_text') or row.get('views')} from {row.get('query')})")
+        transcript = (details.get("transcript") or "").strip()
+        rule = topic.get("world_rule") or topic.get("subject") or ""
+        topic.update({
+            "roblox_storytime": True,
+            "world_rule": rule,
+            "transcript": transcript[:4000],
+            "category": "roblox storytime",
+        })
+        return topic
+    log("no unused storytime Short found; using the topic catalog")
+    return None
+
+
+def get_fresh_topic() -> dict[str, Any]:
+    """Return a never-used topic and write it to history.
+
+    A custom idea from data/idea_queue.json always wins. The oldest idea is
+    removed from the queue and saved again, so it is never used twice.
+    """
+    history = load_history()
+    used = used_keys(history)
+
+    idea = status.pop_idea()
+    if idea:
+        chosen = _idea_topic(idea, used)
+        trends = fetch_trending_signals()
+        chosen["trending_tags"] = []
+        chosen["trending_headlines"] = trends.get("titles", [])[:3]
+        chosen["date"] = today_utc()
+        record_selection(chosen)
+        status.write(current_agent="Researcher", current_topic=chosen["subject"])
+        log(f"custom topic: {chosen['subject']} (category={chosen['category']})")
+        return chosen
+
+    viral = get_viral_roblox_topic(history)
+    if viral:
+        record_selection(viral)
+        status.write(current_agent="Researcher", current_topic=viral["subject"])
+        log(f"roblox remix topic: {viral['subject']} "
+            f"(from {viral['inspiration']['url']})")
+        return viral
+
+    storytime = get_storytime_topic(history)
+    if storytime:
+        record_selection(storytime)
+        status.write(current_agent="Researcher",
+                     current_topic=storytime["subject"])
+        log(f"roblox storytime topic: {storytime['subject']} "
+            f"(from {storytime['inspiration']['url']})")
+        return storytime
+
+    recent_categories = [e.get("category") for e in history["topics"][-6:]]
+
+    candidates = [_make_topic(entry, angle)
+                  for entry in CATALOG for angle in ANGLES]
+    random.shuffle(candidates)
+    # Prefer categories that were not used in the last few picks.
+    candidates.sort(key=lambda c: recent_categories.count(c["category"]))
+
+    chosen = next((c for c in candidates if c["key"] not in used), None)
+
+    if chosen is None:
+        log("catalog angles exhausted, switching to variant topics")
+        for variant in range(2, 40):
+            for entry in CATALOG:
+                for angle in ANGLES:
+                    candidate = _make_topic(entry, angle, variant=variant)
+                    if candidate["key"] not in used:
+                        chosen = candidate
+                        break
+                if chosen:
+                    break
+            if chosen:
+                break
+
+    if chosen is None:
+        raise RuntimeError("no unused topic left in the catalog")
+
+    trends = fetch_trending_signals()
+    subject_words = set(re.findall(r"[a-z0-9]+", chosen["subject"].lower()))
+    topic_words = set(chosen.get("keywords") or []) | subject_words
+    # Only use live trend words that are already a real topic keyword.
+    related = [k for k in trends.get("keywords", [])
+               if len(k) >= 4 and k in topic_words]
+    chosen["trending_tags"] = related[:2]
+    chosen["trending_headlines"] = trends.get("titles", [])[:3]
+    chosen["date"] = today_utc()
+
+    record_selection(chosen)
+    log(f"fresh topic: {chosen['subject']} (angle={chosen['angle']}, "
+        f"category={chosen['category']})")
+    return chosen
+
+
+if __name__ == "__main__":
+    print(json.dumps(get_fresh_topic(), indent=2))
