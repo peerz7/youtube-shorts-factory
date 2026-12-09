@@ -1,3 +1,19 @@
+"""Agent 2 - Writer.
+
+Turns a researched Roblox storytime topic into a 75-110 second (190-260 word)
+vertical Short script with a world-rule hook, escalating stakes, and a
+shocking twist.
+
+Output contract
+---------------
+* ``hook``             : the first 3 seconds, one sentence introducing the
+  world rule or mystery.
+* ``script``           : the full voiceover, 190-260 words (75-110 seconds).
+* ``title``            : an SEO title ending with ``#shorts``.
+* ``tags``             : exactly 5 trending Roblox / storytime tags.
+* ``description``      : ready for the YouTube upload payload.
+"""
+
 from __future__ import annotations
 
 import json
@@ -6,7 +22,7 @@ from typing import Any
 
 # ---- Roblox storytime specific constants ----
 STORYTIME_TAGS = ["roblox", "storytime", "gaming", "shorts", "mystery"]
-STORYTIME_RESERVED = {"roblox", "storytime", "gaming", "shorts", "mystery", "trending"}
+STORYTIME_RESERVED = {"roblox", "storytime", "gaming", "shorts", "viral", "trending"}
 STORYTIME_OPENERS = [
     "In this town, ",
     "The rule in this town is, ",
@@ -38,6 +54,7 @@ STORYTIME_FILLER = [
     "Nobody wanted to be the first to say the strange part out loud.",
     "So the main character waited, watched, and hoped the pattern would finally break on its own.",
 ]
+
 # Legacy fallback for non-storytime Roblox ideas
 BRIDGES = [
     "That one detail is easy to check.",
@@ -69,7 +86,11 @@ def _clean_tag(tag: str) -> str:
 
 
 def _pick_opener(world_rule: str) -> str:
-    """Start immediately with the world rule, without duplicating it."""
+    """Start immediately with the world rule, without duplicating it.
+
+    If the rule already begins with an opener (the common case: the viral
+    title already says "In this town, ..."), use the rule as-is.
+    """
     rule = " ".join(str(world_rule).split()).rstrip(" .:!?;")
     low = rule.lower()
     for opener in STORYTIME_OPENERS:
@@ -116,7 +137,11 @@ def _pick_title(subject: str) -> str:
 
 
 def _ensure_original(info: dict[str, Any], script: str) -> str:
-    """Remove any reference fact quoted word-for-word (case-insensitive)."""
+    """Remove any reference fact quoted word-for-word (case-insensitive).
+
+    Only the matched sentence is removed; the rest of the script is left
+    intact so the grammar cannot be mangled by word-level deletion.
+    """
     for ref in info.get("facts") or []:
         ref_clean = " ".join(str(ref).split())
         if len(ref_clean) >= 12:
@@ -126,7 +151,15 @@ def _ensure_original(info: dict[str, Any], script: str) -> str:
 
 
 def write_roblox_storytime_script(info: dict[str, Any]) -> dict[str, Any]:
-    """Write a 75-110 second Roblox storytime script."""
+    """Write a 75-110 second Roblox storytime script.
+
+    Formula:
+    1. Immediate World-Rule Hook (first 3s): start with a strange rule or mystery.
+    2. Escalating Stakes: show the main character growing up and noticing something
+       suspicious or embarrassing about someone close.
+    3. Heartwarming / Shocking Twist: reveal the hidden truth that flips the story.
+    4. Originality: never copy names or exact sentences from the reference.
+    """
     world_rule = str(info.get("world_rule") or "").strip()
     if not world_rule:
         # derive from subject if possible
@@ -190,7 +223,11 @@ def write_roblox_storytime_script(info: dict[str, Any]) -> dict[str, Any]:
 
 
 def write_script(info: dict[str, Any]) -> dict[str, Any]:
-    """Build the full script package from a topic dict."""
+    """Build the full script package from a topic dict.
+
+    Dispatches to storytime writer if roblox_storytime is set,
+    otherwise falls back to legacy Roblox idea writer.
+    """
     if info.get("roblox_storytime"):
         return write_roblox_storytime_script(info)
 
@@ -288,7 +325,7 @@ def write_script(info: dict[str, Any]) -> dict[str, Any]:
         base = base[:limit].rsplit(" ", 1)[0].rstrip(" ,.-\"")
     title = f"{base}{ending} #Shorts"
     if not title.endswith("#Shorts"):
-        title = f"{title} #shorts"
+        title = f"{title} #Shorts"
     title = title[:100]
 
     hashtags = " ".join(f"#{tag.replace(' ', '')}" for tag in tags)
@@ -320,7 +357,7 @@ if __name__ == "__main__":
         "keywords": ["brain", "energy"],
         "facts": ["It is only about 2 percent of your body weight.",
                   "That tiny organ burns roughly 320 calories every day.",
-                  "Hard focus can drain the fuel faster than exercise."],
+                  "Hard focus can drain your fuel faster than exercise."],
         "why": "That is why skipping meals makes your thinking slow and fuzzy.",
         "hook": "Nobody tells you this about your brain's energy use.",
         "setup": "Here is the part that gets left out.",
@@ -329,4 +366,4 @@ if __name__ == "__main__":
         "trending_tags": ["health"],
         "world_rule": "In this town, every time you tell a lie your shadow grows darker",
     }
-    print(json.dumps(write_script(sample), indent=2))"
+    print(json.dumps(write_script(sample), indent=2))
