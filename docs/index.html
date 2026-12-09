@@ -73,7 +73,7 @@
         <div class="text-right">
           <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">YouTube uploads today</p>
           <p class="mt-1 text-lg font-semibold tabular-nums text-white">
-            <span id="uploads-today">0</span><span class="text-sm font-normal text-slate-500"> / 6</span>
+            <span id="uploads-today">0</span><span class="text-sm font-normal text-slate-500"> today</span>
           </p>
         </div>
       </div>
@@ -94,7 +94,7 @@
       <div class="mt-4">
         <div class="flex items-center justify-between text-xs">
           <span class="text-slate-500">Daily upload quota</span>
-          <span class="text-slate-400">cap 6 per day</span>
+          <span class="text-slate-400">runs until YouTube stops you</span>
         </div>
         <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
           <div id="quota-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-700"></div>
@@ -185,7 +185,6 @@
 
   <script>
     const REFRESH_MS = 30000;
-    const MAX_UPLOADS = 6;
     const REPO = "peerz7/youtube-shorts-factory";
 
     const els = {
@@ -332,12 +331,14 @@
       els.videos.textContent = Number(data.videos_created_today || 0);
       const uploads = Number(data.youtube_uploads_today || 0);
       els.uploads.textContent = uploads;
-      els.quotaBar.style.width = `${Math.min(100, Math.round((uploads / MAX_UPLOADS) * 100))}%`;
+      els.quotaBar.style.width = uploads > 0 ? "100%" : "0%";
       els.overflow.textContent = Number(data.overflow_count || 0);
       els.updated.textContent = relativeTime(data.last_updated);
       els.updated.title = data.last_updated || "";
       renderVideos(data.recent_videos);
     };
+
+    let lastStatusAt = null;
 
     const bust = (path) => `${path}?t=${Date.now()}`;
 
@@ -355,6 +356,7 @@
         if (!statusRes.ok) throw new Error(`status.json HTTP ${statusRes.status}`);
         const data = await statusRes.json();
         render(data);
+        lastStatusAt = new Date();
         if (queueRes.ok) {
           renderQueue(await queueRes.json());
         } else {
