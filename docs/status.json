@@ -1,11 +1,26 @@
 {
   "state": "Running",
-  "current_agent": "Researcher",
-  "current_topic": "Looking for a fresh topic",
-  "videos_created_today": 0,
-  "youtube_uploads_today": 0,
+  "current_agent": "Producer",
+  "current_topic": "Your brain finishes sentences before you hear them",
+  "videos_created_today": 2,
+  "youtube_uploads_today": 1,
   "overflow_count": 0,
-  "last_updated": "2026-12-09T17:51:00+00:00",
-  "recent_videos": [],
+  "last_updated": "2026-12-09T17:54:38+00:00",
+  "recent_videos": [
+    {
+      "title": "Your brain finishes sentences before you hear them (Most People Get This Wrong) #Shorts",
+      "timestamp": "2026-12-09T17:54:38+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "your-brain-finishes-sentences-before-you-hear-them|truth|v0"
+    },
+    {
+      "title": "Writing tomorrow's task list before bed helps you sleep (You Won't Forget This) #Shorts",
+      "timestamp": "2026-12-09T17:52:50+00:00",
+      "status": "uploaded",
+      "youtube_url": "https://youtube.com/shorts/D7gyN_E138I",
+      "key": "writing-tomorrow-s-task-list-before-bed-helps-you-sleep|warning|v0"
+    }
+  ],
   "day": "2026-12-09"
 }
