@@ -372,9 +372,36 @@
       "inspiration_id": "rsWFtaoRamk",
       "inspiration_url": "https://www.youtube.com/shorts/rsWFtaoRamk",
       "inspiration_views": 150175157
+    },
+    {
+      "key": "roblox|T0eHTpOec74",
+      "topic": "Roblox Song Slaying in Roblox Roblox Parody (Roblox Animation)",
+      "angle": "roblox",
+      "category": "roblox storytime",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T22:53:48+00:00",
+      "status": "uploaded",
+      "inspiration_id": "T0eHTpOec74",
+      "inspiration_url": "https://www.youtube.com/shorts/T0eHTpOec74",
+      "inspiration_views": 131169528,
+      "video": "short_20261209_225348.mp4",
+      "youtube_id": "lSfqj_0wpVA",
+      "uploaded_at": "2026-12-09T22:59:13+00:00"
+    },
+    {
+      "key": "roblox|d4aBArP0zt8",
+      "topic": "ROBLOX BULLY STORY - Sing Me To Sleep (Alan Walker)",
+      "angle": "roblox",
+      "category": "roblox storytime",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T22:59:19+00:00",
+      "status": "selected",
+      "inspiration_id": "d4aBArP0zt8",
+      "inspiration_url": "https://www.youtube.com/shorts/d4aBArP0zt8",
+      "inspiration_views": 44074796
     }
   ],
   "uploads": {
-    "2026-12-09": 7
+    "2026-12-09": 8
   }
 }
