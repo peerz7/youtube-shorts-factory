@@ -40,7 +40,7 @@ def _wait_until(deadline: float, cap: float = 60.0) -> None:
 
 
 def run(minutes: int = DEFAULT_MINUTES, max_videos: int = 0,
-        max_overflow: int = 20, dry_run: bool = False, once: bool = False) -> dict:
+        max_overflow: int = 30, dry_run: bool = False, once: bool = False) -> dict:
     started = time.monotonic()
     deadline = started + max(1, minutes) * 60 - SAFETY_MARGIN_SECONDS
     if once:
@@ -52,6 +52,11 @@ def run(minutes: int = DEFAULT_MINUTES, max_videos: int = 0,
         f"dry_run={dry_run}")
     status.write(state="Running", current_agent="Researcher",
                  current_topic="Looking for a fresh topic")
+    # Drain any leftovers from yesterday before making new videos.
+    try:
+        publisher.publish_pending(dry_run=dry_run)
+    except Exception as exc:  # noqa: BLE001
+        log(f"initial overflow drain failed: {exc}")
     status.push("chore: factory started")
 
     consecutive_failures = 0
@@ -123,11 +128,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="run time in minutes (default 290)")
     parser.add_argument("--max-videos", type=int, default=0,
                         help="stop after N videos (0 = unlimited)")
-    parser.add_argument("--max-overflow", type=int, default=20,
+    parser.add_argument("--max-overflow", type=int, default=30,
                         help="idle when this many videos sit in overflow_videos/ (default 20)")
     parser.add_argument("--dry-run", action="store_true",
                         help="render videos but do not upload")
     parser.add_argument("--once", action="store_true", help="produce one video and exit")
+    parser.add_argument("--max-overflow", type=int, default=30,
+                        help="idle when this many videos sit in overflow_videos/ (default 20)")
     args = parser.parse_args(argv)
 
     try:

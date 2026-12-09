@@ -28,7 +28,7 @@ OUTPUT_DIR = ROOT / "output"
 OVERFLOW_DIR = ROOT / "overflow_videos"
 UPLOADED_DIR = OUTPUT_DIR / "uploaded"
 
-MAX_DAILY_UPLOADS = 6
+OVERFLOW_BUFFER_LIMIT = 30
 CATEGORY_ID = "22"  # People & Blogs
 TOKEN_URI = "https://oauth2.googleapis.com/token"
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
@@ -98,6 +98,18 @@ def overflow_today() -> int:
 
 def _move_to_overflow(video: Path) -> Path:
     _ensure_dirs()
+    # Keep at most OVERFLOW_BUFFER_LIMIT videos buffered for tomorrow.
+    buffered = sorted(OVERFLOW_DIR.glob("*.mp4"), key=lambda p: p.stat().st_mtime)
+    while len(buffered) >= OVERFLOW_BUFFER_LIMIT:
+        oldest = buffered.pop(0)
+        try:
+            oldest.unlink()
+            side = _sidecar(oldest)
+            if side.exists():
+                side.unlink()
+            log(f"overflow buffer full; dropped {oldest.name}")
+        except OSError:
+            break
     target = _unique_destination(OVERFLOW_DIR, video.name)
     shutil.move(str(video), str(target))
     sidecar = _sidecar(video)
@@ -213,91 +225,100 @@ def cleanup_temp_files() -> None:
         log(f"cleaned {removed} temporary file(s)")
 
 
+def _upload_one(video: Path, meta: dict[str, Any], stats: dict[str, int],
+                 dry_run: bool) -> None:
+    """Upload a single video, handling quota and credentials."""
+    key = str(meta.get("key") or video.stem)
+
+    if dry_run:
+        researcher.update_topic(key, status="dry_run", video=video.name,
+                                logged_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        stats["skipped"] += 1
+        log(f"dry run: not uploading {video.name}")
+        return
+
+    if STATE["fatal"]:
+        target = _move_to_overflow(video)
+        researcher.update_topic(key, status="overflow", video=target.name,
+                                error=STATE["reason"])
+        status.mark_video(key=key, video_status="overflow")
+        stats["overflow"] += 1
+        return
+
+    try:
+        video_id = _upload(video, meta)
+    except CredentialsMissing as exc:
+        STATE["fatal"] = True
+        STATE["reason"] = str(exc)
+        log(f"publishing disabled: {exc}")
+        target = _move_to_overflow(video)
+        researcher.update_topic(key, status="overflow", video=target.name,
+                                error=str(exc))
+        status.mark_video(key=key, video_status="overflow")
+        stats["overflow"] += 1
+        return
+    except QuotaExceeded as exc:
+        STATE["fatal"] = True
+        STATE["reason"] = "YouTube daily quota reached"
+        log(f"quota reached, parking remaining videos: {exc}")
+        target = _move_to_overflow(video)
+        researcher.update_topic(key, status="overflow", video=target.name,
+                                error="quotaExceeded")
+        status.mark_video(key=key, video_status="overflow")
+        stats["overflow"] += 1
+        return
+    except Exception as exc:  # noqa: BLE001 - upload must never kill the loop
+        log(f"upload failed for {video.name}: {exc}")
+        target = _move_to_overflow(video)
+        researcher.update_topic(key, status="failed", video=target.name,
+                                error=str(exc)[:500])
+        status.mark_video(key=key, video_status="failed")
+        stats["failed"] += 1
+        return
+
+    researcher.add_upload(1)
+    researcher.update_topic(key, status="uploaded", video=video.name,
+                            youtube_id=video_id,
+                            uploaded_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    status.mark_video(key=key, video_status="uploaded",
+                      youtube_url=f"https://youtube.com/shorts/{video_id}")
+    stats["uploaded"] += 1
+    _ensure_dirs()
+    try:
+        shutil.move(str(video), str(_unique_destination(UPLOADED_DIR, video.name)))
+    except OSError as exc:
+        log(f"could not archive {video.name}: {exc}")
+
+
 def publish_pending(dry_run: bool = False) -> dict[str, int]:
-    """Upload every pending MP4, obeying the daily cap. Returns counters."""
+    """Upload every pending MP4, including leftovers from yesterday. Returns counters."""
     _ensure_dirs()
     status.write(current_agent="Publisher")
     stats = {"uploaded": 0, "overflow": 0, "failed": 0, "skipped": 0}
+
+    # 1. Drain leftover overflow videos from a previous run first.
+    overflow_videos = sorted(OVERFLOW_DIR.glob("*.mp4"),
+                             key=lambda p: p.stat().st_mtime)
+    if overflow_videos:
+        log(f"draining {len(overflow_videos)} leftover overflow video(s) first")
+    for video in overflow_videos:
+        if STATE["fatal"]:
+            break
+        _upload_one(video, _load_meta(video), stats, dry_run)
+
+    # 2. Upload newly produced videos.
     videos = sorted(OUTPUT_DIR.glob("short_*.mp4"))
     if not videos:
         cleanup_temp_files()
+        log(f"publish cycle: {stats}")
         return stats
 
     history = researcher.load_history()
     uploads = researcher.uploads_today(history)
-    log(f"{len(videos)} pending video(s), {uploads}/{MAX_DAILY_UPLOADS} uploads used today")
+    log(f"{len(videos)} pending video(s), {uploads} uploads already today")
 
     for video in videos:
-        meta = _load_meta(video)
-        key = str(meta.get("key") or video.stem)
-
-        if dry_run:
-            researcher.update_topic(key, status="dry_run", video=video.name,
-                                    logged_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-            stats["skipped"] += 1
-            log(f"dry run: not uploading {video.name}")
-            continue
-
-        if STATE["fatal"]:
-            target = _move_to_overflow(video)
-            researcher.update_topic(key, status="overflow", video=target.name,
-                                    error=STATE["reason"])
-            status.mark_video(key=key, video_status="overflow")
-            stats["overflow"] += 1
-            continue
-
-        uploads = researcher.uploads_today()
-        if uploads >= MAX_DAILY_UPLOADS:
-            target = _move_to_overflow(video)
-            researcher.update_topic(key, status="overflow", video=target.name,
-                                    reason="daily upload cap reached")
-            status.mark_video(key=key, video_status="overflow")
-            stats["overflow"] += 1
-            continue
-
-        try:
-            video_id = _upload(video, meta)
-        except CredentialsMissing as exc:
-            STATE["fatal"] = True
-            STATE["reason"] = str(exc)
-            log(f"publishing disabled: {exc}")
-            target = _move_to_overflow(video)
-            researcher.update_topic(key, status="overflow", video=target.name,
-                                    error=str(exc))
-            status.mark_video(key=key, video_status="overflow")
-            stats["overflow"] += 1
-            continue
-        except QuotaExceeded as exc:
-            STATE["fatal"] = True
-            STATE["reason"] = "YouTube daily quota reached"
-            log(f"quota reached, parking remaining videos: {exc}")
-            target = _move_to_overflow(video)
-            researcher.update_topic(key, status="overflow", video=target.name,
-                                    error="quotaExceeded")
-            status.mark_video(key=key, video_status="overflow")
-            stats["overflow"] += 1
-            continue
-        except Exception as exc:  # noqa: BLE001 - upload must never kill the loop
-            log(f"upload failed for {video.name}: {exc}")
-            target = _move_to_overflow(video)
-            researcher.update_topic(key, status="failed", video=target.name,
-                                    error=str(exc)[:500])
-            status.mark_video(key=key, video_status="failed")
-            stats["failed"] += 1
-            continue
-
-        researcher.add_upload(1)
-        researcher.update_topic(key, status="uploaded", video=video.name,
-                                youtube_id=video_id,
-                                uploaded_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-        status.mark_video(key=key, video_status="uploaded",
-                          youtube_url=f"https://youtube.com/shorts/{video_id}")
-        stats["uploaded"] += 1
-        _ensure_dirs()
-        try:
-            shutil.move(str(video), str(_unique_destination(UPLOADED_DIR, video.name)))
-        except OSError as exc:
-            log(f"could not archive {video.name}: {exc}")
+        _upload_one(video, _load_meta(video), stats, dry_run)
 
     cleanup_temp_files()
     log(f"publish cycle: {stats}")
