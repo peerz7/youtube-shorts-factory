@@ -1,5 +1,59 @@
 {
   "version": 1,
-  "topics": [],
+  "topics": [
+    {
+      "key": "naming-an-emotion-reduces-its-power|curiosity|v0",
+      "topic": "Naming an emotion reduces its power",
+      "angle": "curiosity",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T16:10:40+00:00",
+      "status": "overflow",
+      "video": "short_20261209_161040.mp4",
+      "error": "missing YouTube secrets: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN"
+    },
+    {
+      "key": "octopuses-have-three-hearts|discovery|v0",
+      "topic": "Octopuses have three hearts",
+      "angle": "discovery",
+      "category": "mind-blowing facts",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T16:13:23+00:00",
+      "status": "overflow",
+      "video": "short_20261209_161323.mp4",
+      "error": "missing YouTube secrets: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN"
+    },
+    {
+      "key": "meal-prep-works-better-with-one-base-ingredient|question|v0",
+      "topic": "Meal prep works better with one base ingredient",
+      "angle": "question",
+      "category": "life hacks",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T16:16:10+00:00",
+      "status": "overflow",
+      "video": "short_20261209_161610.mp4",
+      "error": "missing YouTube secrets: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN"
+    },
+    {
+      "key": "ai-image-detectors-keep-losing-the-race|curiosity|v0",
+      "topic": "AI image detectors keep losing the race",
+      "angle": "curiosity",
+      "category": "tech and AI breakthroughs",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T16:18:52+00:00",
+      "status": "overflow",
+      "video": "short_20261209_161852.mp4",
+      "error": "missing YouTube secrets: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN"
+    },
+    {
+      "key": "octopuses-have-three-hearts|warning|v0",
+      "topic": "Octopuses have three hearts",
+      "angle": "warning",
+      "category": "mind-blowing facts",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T16:21:30+00:00",
+      "status": "selected"
+    }
+  ],
   "uploads": {}
 }
