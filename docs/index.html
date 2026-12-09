@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shorts Factory — Live Status</title>
-  <meta name="description" content="Live status of the peerz7 YouTube Shorts factory." />
+  <meta name="description" content="Live status and idea queue for the peerz7 YouTube Shorts factory." />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     html { -webkit-text-size-adjust: 100%; }
@@ -13,6 +13,8 @@
     .glow-green { background: radial-gradient(circle at center, rgba(34,197,94,.14), transparent 70%); }
     ::-webkit-scrollbar { height: 8px; width: 8px; }
     ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body class="min-h-screen bg-[#07080c] text-slate-200 antialiased selection:bg-sky-500/30">
@@ -39,24 +41,49 @@
         </div>
       </div>
 
-      <div id="badge" class="inline-flex items-center gap-2.5 rounded-full border border-slate-700/70 bg-slate-900/70 px-3.5 py-2 text-sm font-medium backdrop-blur">
-        <span class="relative flex h-2.5 w-2.5">
-          <span id="badge-ping" class="absolute inline-flex h-full w-full animate-ping rounded-full bg-slate-500 opacity-60"></span>
-          <span id="badge-dot" class="relative inline-flex h-2.5 w-2.5 rounded-full bg-slate-500"></span>
-        </span>
-        <span id="badge-text" class="text-slate-300">Connecting…</span>
+      <div class="flex items-center gap-2">
+        <div id="badge" class="inline-flex items-center gap-2.5 rounded-full border border-slate-700/70 bg-slate-900/70 px-3.5 py-2 text-sm font-medium backdrop-blur">
+          <span class="relative flex h-2.5 w-2.5">
+            <span id="badge-ping" class="absolute inline-flex h-full w-full animate-ping rounded-full bg-slate-500 opacity-60"></span>
+            <span id="badge-dot" class="relative inline-flex h-2.5 w-2.5 rounded-full bg-slate-500"></span>
+          </span>
+          <span id="badge-text" class="text-slate-300">Connecting…</span>
+        </div>
+
+        <button id="refresh-button" type="button"
+          class="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400/40">
+          <svg id="refresh-icon" viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+            <path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5V8h-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="refresh-label">Refresh Now</span>
+        </button>
       </div>
     </header>
 
-    <!-- Current work -->
-    <section class="mt-8 grid gap-4 sm:grid-cols-2">
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 backdrop-blur">
-        <div class="flex items-center justify-between">
-          <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Active agent</p>
-          <span class="flex h-6 items-center rounded-full bg-sky-500/10 px-2 text-[10px] font-medium text-sky-300" id="agent-step">—</span>
+    <!-- Live status header -->
+    <section class="mt-8 rounded-2xl border border-slate-800 bg-slate-900/50 p-5 backdrop-blur">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Live status</p>
+          <p class="mt-1 flex items-center gap-2 text-lg font-semibold text-white">
+            <span id="state-text">—</span>
+            <span id="agent-step" class="rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-300">—</span>
+          </p>
         </div>
-        <p id="current-agent" class="mt-2 text-lg font-semibold text-white">—</p>
-        <div class="mt-3 flex items-center gap-1.5" aria-hidden="true">
+        <div class="text-right">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">YouTube uploads today</p>
+          <p class="mt-1 text-lg font-semibold tabular-nums text-white">
+            <span id="uploads-today">0</span><span class="text-sm font-normal text-slate-500"> / 6</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-500">Active agent</span>
+          <span id="current-agent" class="font-medium text-slate-200">—</span>
+        </div>
+        <div class="mt-2 flex items-center gap-1.5" aria-hidden="true">
           <span class="agent-pip h-1 flex-1 rounded-full bg-slate-800" data-agent="Researcher"></span>
           <span class="agent-pip h-1 flex-1 rounded-full bg-slate-800" data-agent="Writer"></span>
           <span class="agent-pip h-1 flex-1 rounded-full bg-slate-800" data-agent="Producer"></span>
@@ -64,43 +91,70 @@
         </div>
       </div>
 
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 backdrop-blur">
-        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Current topic</p>
-        <p id="current-topic" class="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-200">—</p>
-      </div>
-    </section>
-
-    <!-- Counters -->
-    <section class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 backdrop-blur">
-        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Videos today</p>
-        <p class="mt-1 text-3xl font-semibold tabular-nums text-white" id="videos-created">0</p>
-        <p class="mt-1 text-xs text-slate-500">rendered Shorts</p>
-      </div>
-
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 backdrop-blur">
-        <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Overflow</p>
-        <p class="mt-1 text-3xl font-semibold tabular-nums text-white" id="overflow-count">0</p>
-        <p class="mt-1 text-xs text-slate-500">waiting in the queue</p>
-      </div>
-
-      <div class="col-span-2 rounded-2xl border border-slate-800 bg-slate-900/50 p-5 backdrop-blur sm:col-span-1">
-        <div class="flex items-baseline justify-between">
-          <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">YouTube quota</p>
-          <p class="text-[10px] text-slate-500">daily cap 6</p>
+      <div class="mt-4">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-500">Daily upload quota</span>
+          <span class="text-slate-400">cap 6 per day</span>
         </div>
-        <p class="mt-1 text-3xl font-semibold tabular-nums text-white">
-          <span id="uploads-today">0</span><span class="text-lg font-normal text-slate-500"> / 6</span>
-        </p>
         <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
           <div id="quota-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-700"></div>
         </div>
-        <p class="mt-1 text-xs text-slate-500">uploads used</p>
+      </div>
+
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        <div class="rounded-xl border border-slate-800 bg-slate-950/40 px-4 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Current topic</p>
+          <p id="current-topic" class="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-200">—</p>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-3">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Videos</p>
+            <p class="mt-1 text-xl font-semibold tabular-nums text-white" id="videos-created">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-3">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Overflow</p>
+            <p class="mt-1 text-xl font-semibold tabular-nums text-white" id="overflow-count">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-3">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Queue</p>
+            <p class="mt-1 text-xl font-semibold tabular-nums text-white" id="queue-count">0</p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Videos -->
-    <section class="mt-6 rounded-2xl border border-slate-800 bg-slate-900/50 backdrop-blur">
+    <!-- Control panel -->
+    <section class="mt-5 rounded-2xl border border-slate-800 bg-slate-900/50 backdrop-blur">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Video idea queue</h2>
+          <p class="mt-0.5 text-xs text-slate-500">The factory takes the oldest idea first, before any trend search.</p>
+        </div>
+        <span class="rounded-full bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-400" id="queue-badge">0 ideas</span>
+      </div>
+
+      <form id="idea-form" class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start">
+        <label for="idea-input" class="sr-only">Your video idea</label>
+        <textarea id="idea-input" rows="2" maxlength="180" required
+          placeholder="Example: Why sailors never say the word 'pig'"
+          class="min-h-[52px] w-full resize-y rounded-xl border border-slate-700 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:flex-1"></textarea>
+        <button type="submit" id="idea-submit"
+          class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 transition hover:from-sky-400 hover:to-indigo-400 focus:outline-none focus:ring-2 focus:ring-sky-400/40 disabled:cursor-not-allowed disabled:opacity-60">
+          Add idea
+        </button>
+      </form>
+      <p id="idea-note" class="px-5 pb-4 text-xs text-slate-500">
+        "Add idea" opens a GitHub issue in a new tab. The repo adds it to the queue in about one minute.
+      </p>
+
+      <div id="queue-empty" class="border-t border-slate-800 px-5 py-6 text-center text-sm text-slate-500">
+        The queue is empty. The factory will use trending topics.
+      </div>
+      <ul id="queue-list" class="divide-y divide-slate-800/70 border-t border-slate-800"></ul>
+    </section>
+
+    <!-- Generated videos -->
+    <section class="mt-5 rounded-2xl border border-slate-800 bg-slate-900/50 backdrop-blur">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
         <h2 class="text-sm font-semibold text-white">Generated Shorts</h2>
         <span class="rounded-full bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-400" id="video-count">0 videos</span>
@@ -112,7 +166,7 @@
               <th class="px-4 py-3 font-semibold sm:px-5">Title</th>
               <th class="hidden px-3 py-3 font-semibold sm:table-cell sm:w-[150px]">Time</th>
               <th class="w-[92px] px-2 py-3 font-semibold sm:w-[110px] sm:px-3">Status</th>
-              <th class="w-[76px] px-3 py-3 text-right font-semibold sm:px-5">Link</th>
+              <th class="w-[92px] px-2 py-3 text-right font-semibold sm:px-5">Link</th>
             </tr>
           </thead>
           <tbody id="video-rows" class="divide-y divide-slate-800/70"></tbody>
@@ -124,20 +178,22 @@
     </section>
 
     <footer class="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-      <p>Updates every 30 seconds. Last update: <span id="last-updated" class="text-slate-400">—</span></p>
-      <p id="fetch-note" class="text-slate-500"></p>
+      <p>Refresh every 30 seconds. Last update: <span id="last-updated" class="text-slate-400">—</span></p>
+      <p id="fetch-note" class="text-slate-500" role="status" aria-live="polite"></p>
     </footer>
   </main>
 
   <script>
     const REFRESH_MS = 30000;
     const MAX_UPLOADS = 6;
+    const REPO = "peerz7/youtube-shorts-factory";
 
     const els = {
       badge: document.getElementById("badge"),
       badgeDot: document.getElementById("badge-dot"),
       badgePing: document.getElementById("badge-ping"),
       badgeText: document.getElementById("badge-text"),
+      stateText: document.getElementById("state-text"),
       agent: document.getElementById("current-agent"),
       agentStep: document.getElementById("agent-step"),
       topic: document.getElementById("current-topic"),
@@ -145,11 +201,21 @@
       uploads: document.getElementById("uploads-today"),
       quotaBar: document.getElementById("quota-bar"),
       overflow: document.getElementById("overflow-count"),
+      queueCount: document.getElementById("queue-count"),
+      queueBadge: document.getElementById("queue-badge"),
+      queueList: document.getElementById("queue-list"),
+      queueEmpty: document.getElementById("queue-empty"),
       rows: document.getElementById("video-rows"),
       empty: document.getElementById("empty-state"),
       count: document.getElementById("video-count"),
       updated: document.getElementById("last-updated"),
       note: document.getElementById("fetch-note"),
+      refresh: document.getElementById("refresh-button"),
+      refreshIcon: document.getElementById("refresh-icon"),
+      refreshLabel: document.getElementById("refresh-label"),
+      form: document.getElementById("idea-form"),
+      input: document.getElementById("idea-input"),
+      ideaNote: document.getElementById("idea-note"),
     };
 
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -185,12 +251,12 @@
       if (s === "created") return "bg-sky-500/10 text-sky-300 ring-sky-500/20";
       if (s === "overflow") return "bg-amber-500/10 text-amber-300 ring-amber-500/20";
       if (s === "failed") return "bg-rose-500/10 text-rose-300 ring-rose-500/20";
-      if (s === "dry_run") return "bg-slate-500/10 text-slate-300 ring-slate-500/20";
       return "bg-slate-500/10 text-slate-300 ring-slate-500/20";
     };
 
     const setLive = (running) => {
       els.badgeText.textContent = running ? "Running" : "Idle";
+      els.stateText.textContent = running ? "Running" : "Idle";
       els.badge.className = "inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2 text-sm font-medium backdrop-blur " +
         (running
           ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
@@ -202,9 +268,9 @@
     };
 
     const setActiveAgent = (agent) => {
-      els.agent.textContent = agent || "—";
       const order = ["Researcher", "Writer", "Producer", "Publisher"];
       const index = order.indexOf(agent);
+      els.agent.textContent = agent || "—";
       els.agentStep.textContent = index >= 0 ? `Step ${index + 1} of 4` : "—";
       document.querySelectorAll(".agent-pip").forEach((pip) => {
         const active = pip.dataset.agent === agent;
@@ -212,6 +278,19 @@
         pip.className = "agent-pip h-1 flex-1 rounded-full " +
           (active ? "bg-sky-400" : done ? "bg-sky-400/40" : "bg-slate-800");
       });
+    };
+
+    const renderQueue = (ideas) => {
+      const list = Array.isArray(ideas) ? ideas : [];
+      els.queueCount.textContent = list.length;
+      els.queueBadge.textContent = `${list.length} idea${list.length === 1 ? "" : "s"}`;
+      els.queueEmpty.classList.toggle("hidden", list.length > 0);
+      els.queueList.innerHTML = list.map((idea, index) => `
+        <li class="flex items-start gap-3 px-5 py-3">
+          <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[10px] font-semibold text-slate-400">${index + 1}</span>
+          <p class="flex-1 text-sm leading-relaxed text-slate-200">${escapeHtml(idea)}</p>
+          ${index === 0 ? `<span class="shrink-0 rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-300">next</span>` : ""}
+        </li>`).join("");
     };
 
     const renderVideos = (videos) => {
@@ -224,7 +303,7 @@
         const safeLink = /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(link) ? link : "";
         const linkCell = safeLink
           ? `<a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/10 px-2.5 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20 focus:outline-none focus:ring-2 focus:ring-sky-400/40">
+                class="inline-flex items-center gap-1 rounded-lg bg-sky-500/10 px-2 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20 focus:outline-none focus:ring-2 focus:ring-sky-400/40">
                Watch
                <svg viewBox="0 0 16 16" fill="none" class="h-3 w-3" aria-hidden="true">
                  <path d="M6 3h7v7M13 3 5 11M11 9v4H3V5h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -239,7 +318,7 @@
             <td class="px-2 py-3 sm:px-3">
               <span class="inline-flex items-center rounded-full px-2 py-1 text-[11px] font-medium capitalize ring-1 ring-inset ${statusStyle(video.status)}">${escapeHtml(video.status || "unknown")}</span>
             </td>
-            <td class="px-3 py-3 text-right sm:px-5">${linkCell}</td>
+            <td class="px-2 py-3 text-right sm:px-5">${linkCell}</td>
           </tr>`;
       }).join("");
     };
@@ -260,32 +339,56 @@
       renderVideos(data.recent_videos);
     };
 
-    const setError = () => {
-      setLive(false);
-      els.badgeText.textContent = "Offline";
-      els.note.textContent = "Could not load status.json. Retrying…";
-      els.agent.textContent = "—";
-      els.topic.textContent = "Status is not available right now.";
-    };
+    const bust = (path) => `${path}?t=${Date.now()}`;
 
-    const loadStatus = async () => {
+    const load = async ({ quiet = false } = {}) => {
+      if (!quiet) {
+        els.refreshLabel.textContent = "Refreshing…";
+        els.refreshIcon.classList.add("spin");
+        els.refresh.disabled = true;
+      }
       try {
-        const response = await fetch(`status.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
+        const [statusRes, queueRes] = await Promise.all([
+          fetch(bust("status.json"), { cache: "no-store" }),
+          fetch(bust("idea_queue.json"), { cache: "no-store" }),
+        ]);
+        if (!statusRes.ok) throw new Error(`status.json HTTP ${statusRes.status}`);
+        const data = await statusRes.json();
         render(data);
-        els.note.textContent = "";
+        if (queueRes.ok) {
+          renderQueue(await queueRes.json());
+        } else {
+          renderQueue([]);
+        }
+        els.note.textContent = quiet ? "" : "Updated just now.";
       } catch (error) {
         console.error("status fetch failed", error);
-        setError();
+        setLive(false);
+        els.badgeText.textContent = "Offline";
+        els.stateText.textContent = "Offline";
+        els.note.textContent = "Could not load status.json. Retrying…";
+      } finally {
+        els.refreshLabel.textContent = "Refresh Now";
+        els.refreshIcon.classList.remove("spin");
+        els.refresh.disabled = false;
       }
     };
 
-    loadStatus();
-    setInterval(loadStatus, REFRESH_MS);
+    els.refresh.addEventListener("click", () => load());
+    els.form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const idea = els.input.value.trim().replace(/\s+/g, " ");
+      if (!idea) return;
+      const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`[IDEA] ${idea}`)}&body=${encodeURIComponent("A video idea from the dashboard.")}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+      els.input.value = "";
+      els.ideaNote.textContent = "Sent to GitHub. After you submit the issue, the idea appears here within a minute.";
+    });
+
+    load({ quiet: true });
+    setInterval(() => load({ quiet: true }), REFRESH_MS);
     setInterval(() => {
-      const iso = els.updated.title;
-      if (iso) els.updated.textContent = relativeTime(iso);
+      if (els.updated.title) els.updated.textContent = relativeTime(els.updated.title);
     }, REFRESH_MS);
   </script>
 </body>
