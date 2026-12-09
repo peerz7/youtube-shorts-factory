@@ -109,7 +109,6 @@ def make_voiceover(text: str, destination: Path, attempts: int = 3) -> Path:
     raise RuntimeError(f"edge-tts failed after {attempts} attempts: {last_error}")
 
 
-
 def audio_duration(path: Path) -> float:
     from moviepy import AudioFileClip
 
@@ -634,5 +633,4 @@ if __name__ == "__main__":
         "tags": ["didyouknow", "facts", "brain", "science", "mindblown"],
         "description": "Follow for one new fact every day.\n\n#Shorts",
     }
-    print(json.dumps(produce(demo), indent=2))
-"
+    print(json.dumps(produce(demo), indent=2))"}
