@@ -1,16 +1,30 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "Your phone's AI reads more than you think",
-  "videos_created_today": 18,
+  "current_topic": "A day on Venus is longer than its year",
+  "videos_created_today": 20,
   "youtube_uploads_today": 6,
-  "overflow_count": 11,
-  "last_updated": "2026-12-09T18:23:00+00:00",
+  "overflow_count": 13,
+  "last_updated": "2026-12-09T18:26:47+00:00",
   "recent_videos": [
+    {
+      "title": "A day on Venus is longer than its year (Most People Get This Wrong) #Shorts",
+      "timestamp": "2026-12-09T18:26:47+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "a-day-on-venus-is-longer-than-its-year|discovery|v0"
+    },
+    {
+      "title": "You are more creative when you are slightly bored - What Science Says #Shorts",
+      "timestamp": "2026-12-09T18:24:49+00:00",
+      "status": "overflow",
+      "youtube_url": "",
+      "key": "you-are-more-creative-when-you-are-slightly-bored|curiosity|v0"
+    },
     {
       "title": "Your phone's AI reads more than you think (You Won't Forget This) #Shorts",
       "timestamp": "2026-12-09T18:23:00+00:00",
-      "status": "created",
+      "status": "overflow",
       "youtube_url": "",
       "key": "your-phone-s-ai-reads-more-than-you-think|question|v0"
     },
