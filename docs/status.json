@@ -1,17 +1,31 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "Earth's atmosphere holds more water than all its rivers",
-  "videos_created_today": 4,
-  "youtube_uploads_today": 3,
+  "current_topic": "Make popular \"in this world\" roblox vids",
+  "videos_created_today": 6,
+  "youtube_uploads_today": 5,
   "overflow_count": 0,
-  "last_updated": "2026-12-09T17:58:19+00:00",
+  "last_updated": "2026-12-09T18:01:55+00:00",
   "recent_videos": [
+    {
+      "title": "Make popular \"in this world\" roblox vids - What Science Says #Shorts",
+      "timestamp": "2026-12-09T18:01:55+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "custom|make-popular-in-this-world-roblox-vids|v0"
+    },
+    {
+      "title": "Your brain finishes sentences before you hear them - What Science Says #Shorts",
+      "timestamp": "2026-12-09T18:00:16+00:00",
+      "status": "uploaded",
+      "youtube_url": "https://youtube.com/shorts/FlyK7zm8X0c",
+      "key": "your-brain-finishes-sentences-before-you-hear-them|discovery|v0"
+    },
     {
       "title": "Earth's atmosphere holds more water than all its rivers - The Truth Is Wild #Shorts",
       "timestamp": "2026-12-09T17:58:19+00:00",
-      "status": "created",
-      "youtube_url": "",
+      "status": "uploaded",
+      "youtube_url": "https://youtube.com/shorts/oN4KJ4hasM0",
       "key": "earth-s-atmosphere-holds-more-water-than-all-its-rivers|question|v0"
     },
     {
