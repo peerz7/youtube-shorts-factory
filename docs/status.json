@@ -1,16 +1,16 @@
 {
-  "state": "Running",
-  "current_agent": "Producer",
-  "current_topic": "Your confidence grows faster than your skill",
+  "state": "Idle",
+  "current_agent": "Publisher",
+  "current_topic": "Waiting for the next factory run",
   "videos_created_today": 26,
   "youtube_uploads_today": 6,
-  "overflow_count": 19,
-  "last_updated": "2026-12-09T18:37:35+00:00",
+  "overflow_count": 20,
+  "last_updated": "2026-12-09T18:38:37+00:00",
   "recent_videos": [
     {
       "title": "Your confidence grows faster than your skill (You Won't Forget This) #Shorts",
       "timestamp": "2026-12-09T18:37:35+00:00",
-      "status": "created",
+      "status": "overflow",
       "youtube_url": "",
       "key": "your-confidence-grows-faster-than-your-skill|truth|v0"
     },
