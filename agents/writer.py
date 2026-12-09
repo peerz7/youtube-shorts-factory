@@ -54,7 +54,6 @@ STORYTIME_FILLER = [
     "Nobody wanted to be the first to say the strange part out loud.",
     "So the main character waited, watched, and hoped the pattern would finally break on its own.",
 ]
-
 # Legacy fallback for non-storytime Roblox ideas
 BRIDGES = [
     "That one detail is easy to check.",
@@ -357,7 +356,7 @@ if __name__ == "__main__":
         "keywords": ["brain", "energy"],
         "facts": ["It is only about 2 percent of your body weight.",
                   "That tiny organ burns roughly 320 calories every day.",
-                  "Hard focus can drain your fuel faster than exercise."],
+                  "Hard focus can drain the fuel faster than exercise."],
         "why": "That is why skipping meals makes your thinking slow and fuzzy.",
         "hook": "Nobody tells you this about your brain's energy use.",
         "setup": "Here is the part that gets left out.",
@@ -366,4 +365,4 @@ if __name__ == "__main__":
         "trending_tags": ["health"],
         "world_rule": "In this town, every time you tell a lie your shadow grows darker",
     }
-    print(json.dumps(write_script(sample), indent=2))
+    print(json.dumps(write_script(sample), indent=2))"
