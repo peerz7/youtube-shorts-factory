@@ -1,0 +1,73 @@
+name: Add idea to queue
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  queue:
+    name: Queue the idea
+    if: >
+      startsWith(github.event.issue.title, '[IDEA]') &&
+      github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Append the idea to the queue
+        env:
+          IDEA_TITLE: ${{ github.event.issue.title }}
+          IDEA_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          title = os.environ.get("IDEA_TITLE", "").replace("[IDEA]", "", 1).strip()
+          idea = " ".join(title.split())
+          if not idea:
+              raise SystemExit("The issue title is empty; nothing to queue.")
+          print("queued idea:", idea)
+
+          for name in ("data/idea_queue.json", "docs/idea_queue.json"):
+              path = Path(name)
+              try:
+                  items = json.loads(path.read_text(encoding="utf-8"))
+                  if not isinstance(items, list):
+                      items = []
+              except (OSError, ValueError):
+                  items = []
+              items.append(idea)
+              path.parent.mkdir parents=True, exist_ok=True
+              path.write_text(json.dumps(items, indent=2, ensure_ascii=False) + "\n",
+                              encoding="utf-8")
+              print(f"wrote {len(items)} idea(s) to {name}")
+          PY
+
+      - name: Commit the queue
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/idea_queue.json docs/idea_queue.json
+          if git diff --staged --quiet; then
+            echo "No queue changes to commit"
+            exit 0
+          fi
+          git commit -m "chore: queue a new video idea [skip ci]"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Close the issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue close "${{ github.event.issue.number }}" \
+            --repo "${{ github.repository }}" \
+            --comment "Idea added to the factory queue. The dashboard shows it within 30 seconds."
