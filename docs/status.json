@@ -1,16 +1,30 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "You remember the end of an experience more than the middle",
-  "videos_created_today": 24,
+  "current_topic": "Your confidence grows faster than your skill",
+  "videos_created_today": 26,
   "youtube_uploads_today": 6,
-  "overflow_count": 17,
-  "last_updated": "2026-12-09T18:34:14+00:00",
+  "overflow_count": 19,
+  "last_updated": "2026-12-09T18:37:35+00:00",
   "recent_videos": [
+    {
+      "title": "Your confidence grows faster than your skill (You Won't Forget This) #Shorts",
+      "timestamp": "2026-12-09T18:37:35+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "your-confidence-grows-faster-than-your-skill|truth|v0"
+    },
+    {
+      "title": "Your phone's AI reads more than you think (Most People Get This Wrong) #Shorts",
+      "timestamp": "2026-12-09T18:36:03+00:00",
+      "status": "overflow",
+      "youtube_url": "",
+      "key": "your-phone-s-ai-reads-more-than-you-think|warning|v0"
+    },
     {
       "title": "You remember the end of an experience more than the middle - What Science Says #Shorts",
       "timestamp": "2026-12-09T18:34:14+00:00",
-      "status": "created",
+      "status": "overflow",
       "youtube_url": "",
       "key": "you-remember-the-end-of-an-experience-more-than-the-middle|countdown|v0"
     },
@@ -167,13 +181,6 @@
       "status": "uploaded",
       "youtube_url": "https://youtube.com/shorts/j6VJOCdLFoU",
       "key": "your-brain-finishes-sentences-before-you-hear-them|truth|v0"
-    },
-    {
-      "title": "Writing tomorrow's task list before bed helps you sleep (You Won't Forget This) #Shorts",
-      "timestamp": "2026-12-09T17:52:50+00:00",
-      "status": "uploaded",
-      "youtube_url": "https://youtube.com/shorts/D7gyN_E138I",
-      "key": "writing-tomorrow-s-task-list-before-bed-helps-you-sleep|warning|v0"
     }
   ],
   "day": "2026-12-09"
