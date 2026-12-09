@@ -1,0 +1,436 @@
+"""Agent 1 - Researcher.
+
+Finds a fresh, high-retention viral topic for a YouTube Short.
+
+Sources
+-------
+* ``data/idea_queue.json``: custom ideas from the dashboard. These always win.
+* YouTube Shorts search for viral Roblox videos (no API key, no quota).
+  See ``get_viral_roblox_topic`` for the search and detail chain.
+* Google Trends daily RSS feed (live trending searches).
+* Reddit r/todayilearned (live viral "did you know" facts).
+
+Both live sources need network access and can fail. When they fail, the agent
+uses its curated topic catalog and still returns a fresh topic. Live signals
+bias the category choice and add trending tags.
+
+No topic is ever repeated: every pick is written to data/history.json and the
+unique key (subject + angle + variant) is checked before it is returned.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import re
+import tempfile
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import requests
+
+from agents import roblox, status
+
+ROBLOX_CATEGORY = roblox.ROBLOX_CATEGORY
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+HISTORY_PATH = DATA_DIR / "history.json"
+USER_AGENT = "Mozilla/5.0 (compatible; ShortsFactory/1.0; +https://github.com)"
+HTTP_TIMEOUT = 12
+
+CATEGORIES = [
+    "mind-blowing facts",
+    "psychology secrets",
+    "tech and AI breakthroughs",
+    "life hacks",
+]
+
+STORYTIME_QUERIES = [
+    "Roblox storytime #shorts",
+    "in this town Roblox #shorts",
+    "Roblox sad story #shorts",
+    "Roblox twist story #shorts",
+]
+
+# Curated, checkable facts. Each entry has 3 facts and one "why it matters" line.
+CATALOG: list[dict[str, Any]] = [
+    # ---------------- mind-blowing facts ----------------
+    {"subject": "Your brain uses 20 percent of your body's energy",
+     "category": "mind-blowing facts", "keywords": ["brain", "energy", "science"],
+     "facts": ["It is only about 2 percent of your body weight.",
+               "That tiny organ burns roughly 320 calories every day.",
+               "Hard focus can drain your fuel faster than exercise."],
+     "why": "That is why skipping meals makes your thinking slow and fuzzy."},
+    {"subject": "Honey never spoils",
+     "category": "mind-blowing facts", "keywords": ["honey", "food", "history"],
+     "facts": ["Archaeologists found 3,000-year-old honey that was still edible.",
+               "Low water and high acidity stop bacteria from growing.",
+               "A sealed jar can stay safe for decades."],
+     "why": "It is one of the few foods that outlives the people who made it."},
+    {"subject": "A day on Venus is longer than its year",
+     "category": "mind-blowing facts", "keywords": ["venus", "space", "planets"],
+     "facts": ["Venus spins once every 243 Earth days.",
+               "It orbits the Sun in only 225 days.",
+               "Its clouds are made of acid, not water."],
+     "why": "On Venus, a birthday happens before the day is over."},
+    {"subject": "Octopuses have three hearts",
+     "category": "mind-blowing facts", "keywords": ["octopus", "ocean", "animals"],
+     "facts": ["Two hearts pump blood to the gills.",
+               "The third heart serves the rest of the body.",
+               "That main heart stops when the octopus swims, so it prefers to crawl."],
+     "why": "Swimming literally tires them out, and crawling keeps them alive."},
+    {"subject": "Bananas are berries but strawberries are not",
+     "category": "mind-blowing facts", "keywords": ["fruit", "botany", "food"],
+     "facts": ["A berry must grow from one flower with one ovary.",
+               "Bananas follow that rule, and strawberries do not.",
+               "Kitchens and botanists use completely different definitions."],
+     "why": "Half of the fruit names you know are scientifically wrong."},
+    {"subject": "Your body builds millions of new cells every second",
+     "category": "mind-blowing facts", "keywords": ["cells", "body", "biology"],
+     "facts": ["Your stomach lining replaces itself every few days.",
+               "Red blood cells live for about 120 days.",
+               "Old cells are shut down in a controlled way, not just dropped."],
+     "why": "You are not the same body you had a few years ago."},
+    {"subject": "Sound cannot travel through space",
+     "category": "mind-blowing facts", "keywords": ["space", "sound", "physics"],
+     "facts": ["Space is almost a perfect vacuum.",
+               "Sound needs particles to carry its vibrations.",
+               "Astronauts talk by radio because shouting does nothing."],
+     "why": "Every explosion you hear in a space movie is a lie."},
+    {"subject": "Earth's atmosphere holds more water than all its rivers",
+     "category": "mind-blowing facts", "keywords": ["water", "earth", "weather"],
+     "facts": ["The atmosphere carries about 12,900 cubic kilometers of water.",
+               "All the rivers on Earth hold far less than that.",
+               "That water falls as rain and returns again and again."],
+     "why": "The sky is a bigger reservoir than every river combined."},
+    # ---------------- psychology secrets ----------------
+    {"subject": "Your brain finishes sentences before you hear them",
+     "category": "psychology secrets", "keywords": ["brain", "language", "psychology"],
+     "facts": ["It predicts the next word from context and tone.",
+               "That prediction saves a huge amount of energy.",
+               "A surprise word forces your brain to stop and reset."],
+     "why": "That is why a misheard sentence feels like a small jolt."},
+    {"subject": "You remember the end of an experience more than the middle",
+     "category": "psychology secrets", "keywords": ["memory", "psychology", "mind"],
+     "facts": ["Researchers call it the peak-end rule.",
+               "A strong ending can rescue a boring event.",
+               "Doctors use this to change how patients recall pain."],
+     "why": "How something ends can matter more than how good it was."},
+    {"subject": "Silence makes people reveal more",
+     "category": "psychology secrets", "keywords": ["silence", "communication", "psychology"],
+     "facts": ["A pause feels uncomfortable to most people.",
+               "They fill it with extra detail and honest answers.",
+               "Skilled negotiators use silence on purpose."],
+     "why": "The person who can sit in silence often learns the most."},
+    {"subject": "Your confidence grows faster than your skill",
+     "category": "psychology secrets", "keywords": ["confidence", "learning", "psychology"],
+     "facts": ["This is the Dunning-Kruger effect.",
+               "Beginners often rate themselves far too high.",
+               "Real feedback is what closes the gap."],
+     "why": "Feeling certain is not the same as being correct."},
+    {"subject": "You make better choices with fewer options",
+     "category": "psychology secrets", "keywords": ["choices", "decisions", "psychology"],
+     "facts": ["Too many options cause analysis paralysis.",
+               "Choice overload lowers satisfaction, even after you pick.",
+               "Three strong options usually beat thirty weak ones."],
+     "why": "More choice feels like freedom but often brings regret."},
+    {"subject": "Naming an emotion reduces its power",
+     "category": "psychology secrets", "keywords": ["emotions", "mindfulness", "brain"],
+     "facts": ["Psychologists call it affect labeling.",
+               "Words turn a vague feeling into a concrete object.",
+               "Brain scans show a calmer response after you name it."],
+     "why": "Saying 'I am anxious' can lower the anxiety in seconds."},
+    {"subject": "You are more creative when you are slightly bored",
+     "category": "psychology secrets", "keywords": ["creativity", "boredom", "brain"],
+     "facts": ["Boredom lets your mind wander freely.",
+               "Wandering connects ideas that seemed unrelated.",
+               "Constant scrolling blocks that process completely."],
+     "why": "Your best idea may arrive in the most boring minute."},
+    {"subject": "People like you more when you ask them for help",
+     "category": "psychology secrets", "keywords": ["help", "relationships", "psychology"],
+     "facts": ["It is called the Franklin effect.",
+               "A small favor creates a real bond.",
+               "The helper justifies the effort by liking you more."],
+     "why": "Asking for a small favor can build trust faster than giving one."},
+    # ---------------- tech and AI ----------------
+    {"subject": "AI can now predict protein shapes in minutes",
+     "category": "tech and AI breakthroughs", "keywords": ["ai", "protein", "science"],
+     "facts": ["AlphaFold solved a problem that stood for 50 years.",
+               "It predicts 3D shapes from a simple amino acid list.",
+               "Researchers use it to design new medicines."],
+     "why": "Work that took a lifetime now takes a coffee break."},
+    {"subject": "AI can clone a voice from three seconds of audio",
+     "category": "tech and AI breakthroughs", "keywords": ["ai", "voice", "scams"],
+     "facts": ["Modern models learn tone and rhythm almost instantly.",
+               "Scammers use this to fake emergency calls.",
+               "Voice verification alone is becoming weaker."],
+     "why": "A familiar voice on the phone is no longer proof of identity."},
+    {"subject": "Your phone's AI reads more than you think",
+     "category": "tech and AI breakthroughs", "keywords": ["ai", "privacy", "phones"],
+     "facts": ["It reads text inside your photos.",
+               "It groups faces, places and events without asking.",
+               "You can limit most of this inside your settings."],
+     "why": "Convenience always has a privacy price, and you can lower it."},
+    {"subject": "Quantum computers could break today's encryption",
+     "category": "tech and AI breakthroughs", "keywords": ["quantum", "security", "encryption"],
+     "facts": ["Shor's algorithm can factor huge numbers fast.",
+               "That defeats the public keys that protect the internet.",
+               "New post-quantum standards already exist."],
+     "why": "Your private data could be harvested now and opened later."},
+    {"subject": "AI writes code faster than most humans can review it",
+     "category": "tech and AI breakthroughs", "keywords": ["ai", "code", "software"],
+     "facts": ["Models produce working code in seconds.",
+               "Human review is now the slowest step.",
+               "Teams rely on automated tests to keep up."],
+     "why": "The bottleneck moved from writing code to trusting it."},
+    {"subject": "Robots learn new tasks by watching videos",
+     "category": "tech and AI breakthroughs", "keywords": ["robots", "ai", "learning"],
+     "facts": ["Imitation learning copies human motion from clips.",
+               "One good demo can teach a simple task.",
+               "Real-world errors still break most robots."],
+     "why": "A robot can now learn your job by watching you do it once."},
+    {"subject": "AI image detectors keep losing the race",
+     "category": "tech and AI breakthroughs", "keywords": ["ai", "images", "deepfakes"],
+     "facts": ["Image generators improve with every release.",
+               "Detectors are always one step behind.",
+               "Invisible watermarks are the newest defense."],
+     "why": "Soon the only proof of a real photo may be its hidden signature."},
+    {"subject": "Your smart speaker records more than your commands",
+     "category": "tech and AI breakthroughs", "keywords": ["privacy", "tech", "smart-home"],
+     "facts": ["Devices keep a short audio buffer at all times.",
+               "Accidental triggers get stored in your account.",
+               "You can review and delete that history today."],
+     "why": "It listens for one word, but it keeps more than that."},
+    # ---------------- life hacks ----------------
+    {"subject": "The two-minute rule beats motivation",
+     "category": "life hacks", "keywords": ["habits", "productivity", "focus"],
+     "facts": ["If a task takes under two minutes, do it now.",
+               "Small wins build the momentum to start bigger work.",
+               "Big tasks shrink once you actually begin."],
+     "why": "You do not need motivation when the first step is tiny."},
+    {"subject": "Cold water on your face resets stress",
+     "category": "life hacks", "keywords": ["stress", "health", "breathing"],
+     "facts": ["It triggers the mammalian dive reflex.",
+               "Your heart rate drops within seconds.",
+               "The calm is brief, but it is real."],
+     "why": "A ten-second splash can stop a panic spiral."},
+    {"subject": "Writing tomorrow's task list before bed helps you sleep",
+     "category": "life hacks", "keywords": ["sleep", "productivity", "habits"],
+     "facts": ["A written list offloads open loops from your mind.",
+               "Your brain stops rehearsing them at night.",
+               "People fall asleep faster after a five-minute list."],
+     "why": "A pen and paper can do what a phone keeps you awake for."},
+    {"subject": "Put your phone across the room to wake up",
+     "category": "life hacks", "keywords": ["sleep", "habits", "morning"],
+     "facts": ["You must stand up to stop the alarm.",
+               "Movement breaks the heaviness of sleep inertia.",
+               "It also cuts late-night scrolling."],
+     "why": "Two meters of distance can fix your whole morning."},
+    {"subject": "Active recall beats rereading",
+     "category": "life hacks", "keywords": ["learning", "memory", "study"],
+     "facts": ["Testing yourself forces your brain to retrieve the answer.",
+               "Errors show exactly where the gaps are.",
+               "Spaced repeats lock the memory in for months."],
+     "why": "One quiz is worth more than five calm rereads."},
+    {"subject": "The 20-20-20 rule stops screen strain",
+     "category": "life hacks", "keywords": ["eyes", "health", "screens"],
+     "facts": ["Every 20 minutes, look 20 feet away for 20 seconds.",
+               "This relaxes the muscles that focus your eyes.",
+               "Dry eyes and headaches drop within a week."],
+     "why": "Short breaks now prevent long-term eye pain later."},
+    {"subject": "Meal prep works better with one base ingredient",
+     "category": "life hacks", "keywords": ["food", "habits", "cooking"],
+     "facts": ["Cook one protein and one grain in a big batch.",
+               "Change the sauce and spice each day.",
+               "You get variety with half the work."],
+     "why": "Structure beats willpower when you are hungry and tired."},
+    {"subject": "Keep a done list, not only a to-do list",
+     "category": "life hacks", "keywords": ["productivity", "mindset", "motivation"],
+     "facts": ["A done list shows visible progress.",
+               "Progress protects motivation better than pressure.",
+               "Review it before you plan tomorrow."],
+     "why": "Seeing your wins changes how hard the next task feels."},
+]
+
+ANGLES: list[dict[str, str]] = [
+    {"key": "truth",
+     "hook": "Nobody tells you this: {subject_lower}.",
+     "setup": "Here is the part that gets left out.",
+     "reaction": "Most people learn this far too late.",
+     "payoff": "Now you know why this matters. Follow for one more fact tomorrow."},
+    {"key": "warning",
+     "hook": "Most people get this wrong: {subject_lower}.",
+     "setup": "The science says something very different.",
+     "reaction": "That one detail changes everything.",
+     "payoff": "Send this to someone who still has it wrong. Follow for a new fact daily."},
+    {"key": "curiosity",
+     "hook": "Your brain will break on this: {subject_lower}.",
+     "setup": "It sounds fake until you check the research.",
+     "reaction": "It gets stranger the closer you look.",
+     "payoff": "Your brain will keep this one for years. Follow for more."},
+    {"key": "question",
+     "hook": "Here is something almost nobody questions: {subject_lower}.",
+     "setup": "Most people never stop to check it.",
+     "reaction": "The real answer is much more useful.",
+     "payoff": "Now you can question it too. Follow for one fact every day."},
+    {"key": "discovery",
+     "hook": "Scientists just confirmed something wild: {subject_lower}.",
+     "setup": "The details are stranger than the headline.",
+     "reaction": "And the test results are very clear.",
+     "payoff": "Save this video before you forget it. Follow for daily facts."},
+    {"key": "countdown",
+     "hook": "Three seconds. Here is a truth that changes everything: {subject_lower}.",
+     "setup": "Ready? Here is the first detail.",
+     "reaction": "Stay with me, because this next part is wild.",
+     "payoff": "You just learned something most people never will. Follow for more."},
+]
+
+CATEGORY_TAGS = {
+    "mind-blowing facts": ["didyouknow", "facts", "mindblown", "science", "amazingfacts"],
+    "psychology secrets": ["psychology", "humanbehavior", "mindset", "brainfacts", "psychologyfacts"],
+    "tech and AI breakthroughs": ["ai", "technology", "technews", "futuretech", "artificialintelligence"],
+    "life hacks": ["lifehacks", "productivity", "selfimprovement", "habits", "tips"],
+}
+
+_TREND_CACHE: dict[str, Any] = {"ts": 0.0, "keywords": [], "titles": []}
+_TREND_TTL = 1800
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def today_utc() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:80]
+
+
+def log(message: str) -> None:
+    print(f"[researcher] {message}", flush=True)
+
+
+def load_history() -> dict[str, Any]:
+    """Load history from disk. A missing or broken file gives a clean state."""
+    default = {"version": 1, "topics": [], "uploads": {}}
+    try:
+        with HISTORY_PATH.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            return default
+        data.setdefault("version", 1)
+        data.setdefault("topics", [])
+        data.setdefault("uploads", {})
+        if not isinstance(data["topics"], list):
+            data["topics"] = []
+        if not isinstance(data["uploads"], dict):
+            data["uploads"] = {}
+        return data
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return default
+
+
+def save_history(history: dict[str, Any]) -> None:
+    """Write history atomically so a crash never leaves a broken JSON file."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(dir=str(DATA_DIR), prefix=".history-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(history, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        os.replace(tmp_path, HISTORY_PATH)
+    finally:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+
+
+def used_keys(history: dict[str, Any] | None = None) -> set[str]:
+    history = history or load_history()
+    return {str(entry.get("key")) for entry in history["topics"] if entry.get("key")}
+
+
+def uploads_today(history: dict[str, Any] | None = None) -> int:
+    history = history or load_history()
+    try:
+        return int(history["uploads"].get(today_utc(), 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def add_upload(count: int = 1) -> None:
+    history = load_history()
+    day = today_utc()
+    try:
+        current = int(history["uploads"].get(day, 0))
+    except (TypeError, ValueError):
+        current = 0
+    history["uploads"][day] = current + count
+    save_history(history)
+
+
+def record_selection(topic: dict[str, Any]) -> dict[str, Any]:
+    """Save a pick immediately so the same topic can never be picked twice."""
+    history = load_history()
+    entry = {
+        "key": topic["key"],
+        "topic": topic["subject"],
+        "angle": topic.get("angle", ""),
+        "category": topic.get("category", ""),
+        "date": today_utc(),
+        "selected_at": _now_iso(),
+        "status": "selected",
+    }
+    inspiration = topic.get("inspiration") or {}
+    if inspiration.get("video_id"):
+        entry["inspiration_id"] = inspiration["video_id"]
+        entry["inspiration_url"] = inspiration.get("url", "")
+        entry["inspiration_views"] = inspiration.get("views", 0)
+    history["topics"].append(entry)
+    save_history(history)
+    return entry
+
+
+def update_topic(key: str, **fields: Any) -> None:
+    """Update the newest history entry for a topic key."""
+    history = load_history()
+    for entry in reversed(history["topics"]):
+        if entry.get("key") == key:
+            entry.update(fields)
+            save_history(history)
+            return
+    history["topics"].append({"key": key, "date": today_utc(), **fields})
+    save_history(history)
+
+
+def _fetch_google_trends(session: requests.Session) -> list[str]:
+    url = "https://trends.google.com/trending/rss?geo=US"
+    resp = session.get(url, timeout=HTTP_TIMEOUT)
+    resp.raise_for_status()
+    root = ET.fromstring(resp.content)
+    titles: list[str] = []
+    for item in root.iter("item"):
+        title = (item.findtext("title") or "").strip()
+        if title:
+            titles.append(title)
+    return titles[:15]
+
+
+def _fetch_reddit_til(session: requests.Session) -> list[str]:
+    url = "https://www.reddit.com/r/todayilearned/top.json"
+    resp = session.get(url, params={"t": "day", "limit": 25, "raw_json": 1},
+                      headers={"User-Agent": USER_AGENT}, timeout=HTTP_TIMEOUT)
+    resp.raise_for_status()
+    children = resp.json().get("data", {}).get("children", [])
+    titles: list[str] = []
+    for child in children:
+        title = str(child.get("data", {}).get("title", "")).strip()
+        title = re.sub(r"^TIL (that )?") if False else re.sub(r"^TIL (that )", "", title, flags=re.IGNORECASE).strip()
+        if title:
+            titles.append(title)
+    return titles[:15]
