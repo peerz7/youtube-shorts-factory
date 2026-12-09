@@ -1,16 +1,30 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "Your confidence grows faster than your skill",
-  "videos_created_today": 10,
+  "current_topic": "You are more creative when you are slightly bored",
+  "videos_created_today": 12,
   "youtube_uploads_today": 6,
-  "overflow_count": 3,
-  "last_updated": "2026-12-09T18:08:44+00:00",
+  "overflow_count": 5,
+  "last_updated": "2026-12-09T18:11:58+00:00",
   "recent_videos": [
+    {
+      "title": "You are more creative when you are slightly bored (You Won't Forget This) #Shorts",
+      "timestamp": "2026-12-09T18:11:58+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "you-are-more-creative-when-you-are-slightly-bored|discovery|v0"
+    },
+    {
+      "title": "Your smart speaker records more than your commands - The Truth Is Wild #Shorts",
+      "timestamp": "2026-12-09T18:10:25+00:00",
+      "status": "overflow",
+      "youtube_url": "",
+      "key": "your-smart-speaker-records-more-than-your-commands|warning|v0"
+    },
     {
       "title": "Your confidence grows faster than your skill - The Truth Is Wild #Shorts",
       "timestamp": "2026-12-09T18:08:44+00:00",
-      "status": "created",
+      "status": "overflow",
       "youtube_url": "",
       "key": "your-confidence-grows-faster-than-your-skill|question|v0"
     },
