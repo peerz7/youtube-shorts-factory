@@ -69,11 +69,7 @@ def _clean_tag(tag: str) -> str:
 
 
 def _pick_opener(world_rule: str) -> str:
-    """Start immediately with the world rule, without duplicating it.
-
-    If the rule already begins with an opener (the common case: the viral
-    title already says "In this town, ..."), use the rule as-is.
-    """
+    """Start immediately with the world rule, without duplicating it."""
     rule = " ".join(str(world_rule).split()).rstrip(" .:!?;")
     low = rule.lower()
     for opener in STORYTIME_OPENERS:
@@ -120,11 +116,7 @@ def _pick_title(subject: str) -> str:
 
 
 def _ensure_original(info: dict[str, Any], script: str) -> str:
-    """Remove any reference fact quoted word-for-word (case-insensitive).
-
-    Only the matched sentence is removed; the rest of the script is left
-    intact so the grammar cannot be mangled by word-level deletion.
-    """
+    """Remove any reference fact quoted word-for-word (case-insensitive)."""
     for ref in info.get("facts") or []:
         ref_clean = " ".join(str(ref).split())
         if len(ref_clean) >= 12:
