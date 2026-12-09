@@ -1,17 +1,31 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "Make popular \"in this world\" roblox vids",
-  "videos_created_today": 6,
-  "youtube_uploads_today": 5,
-  "overflow_count": 0,
-  "last_updated": "2026-12-09T18:01:55+00:00",
+  "current_topic": "The 20-20-20 rule stops screen strain",
+  "videos_created_today": 8,
+  "youtube_uploads_today": 6,
+  "overflow_count": 1,
+  "last_updated": "2026-12-09T18:05:27+00:00",
   "recent_videos": [
+    {
+      "title": "The 20-20-20 rule stops screen strain - The Truth Is Wild #Shorts",
+      "timestamp": "2026-12-09T18:05:27+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "the-20-20-20-rule-stops-screen-strain|curiosity|v0"
+    },
+    {
+      "title": "Your phone's AI reads more than you think - What Science Says #Shorts",
+      "timestamp": "2026-12-09T18:03:42+00:00",
+      "status": "overflow",
+      "youtube_url": "",
+      "key": "your-phone-s-ai-reads-more-than-you-think|curiosity|v0"
+    },
     {
       "title": "Make popular \"in this world\" roblox vids - What Science Says #Shorts",
       "timestamp": "2026-12-09T18:01:55+00:00",
-      "status": "created",
-      "youtube_url": "",
+      "status": "uploaded",
+      "youtube_url": "https://youtube.com/shorts/5REudXHjbwQ",
       "key": "custom|make-popular-in-this-world-roblox-vids|v0"
     },
     {
