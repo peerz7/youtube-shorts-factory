@@ -345,9 +345,36 @@
       "status": "overflow",
       "video": "short_20261209_183603.mp4",
       "reason": "daily upload cap reached"
+    },
+    {
+      "key": "roblox|YTC75cKzuNk",
+      "topic": "ROBLOX death sound origin",
+      "angle": "roblox",
+      "category": "roblox storytime",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T22:45:25+00:00",
+      "status": "uploaded",
+      "inspiration_id": "YTC75cKzuNk",
+      "inspiration_url": "https://www.youtube.com/shorts/YTC75cKzuNk",
+      "inspiration_views": 151193083,
+      "video": "short_20261209_224525.mp4",
+      "youtube_id": "PgmkncMGIwY",
+      "uploaded_at": "2026-12-09T22:49:13+00:00"
+    },
+    {
+      "key": "roblox|rsWFtaoRamk",
+      "topic": "ROBLOX GUEST STORY - The Spectre (Alan Walker)",
+      "angle": "roblox",
+      "category": "roblox storytime",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T22:49:19+00:00",
+      "status": "selected",
+      "inspiration_id": "rsWFtaoRamk",
+      "inspiration_url": "https://www.youtube.com/shorts/rsWFtaoRamk",
+      "inspiration_views": 150175157
     }
   ],
   "uploads": {
-    "2026-12-09": 6
+    "2026-12-09": 7
   }
 }
