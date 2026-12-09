@@ -42,7 +42,7 @@ FONT_CANDIDATES = [
 ]
 
 W, H, FPS = 1080, 1920, 30
-VOICE = "en-US-ChristopherNeural"
+VOICE = "en-US-GuyNeural"
 TTS_RATE = "+10%"
 MAX_RENDER_SECONDS = 58.0
 POLLINATIONS = "https://image.pollinations.ai/prompt/"
@@ -145,7 +145,10 @@ def _pixabay_clips(info: dict[str, Any], tmp_dir: Path, limit: int = 3) -> list[
         log("PIXABAY_API_KEY not set; using pollinations images")
         return []
 
-    query = " ".join((info.get("keywords") or [])[:2]) or "nature"
+    if info.get("roblox_idea") or "roblox" in str(info.get("category", "")).lower():
+        query = info.get("visual_query") or "roblox neon 3d gaming"
+    else:
+        query = " ".join((info.get("keywords") or [])[:2]) or "nature"
     params = {
         "key": api_key,
         "q": query,
@@ -200,6 +203,18 @@ def _pollinations_prompts(info: dict[str, Any], count: int = 3) -> list[str]:
     subject = info.get("subject") or "a mind blowing science fact"
     keywords = ", ".join(info.get("keywords") or [])
     themes = ", ".join(part for part in (subject, keywords) if part)
+
+    if info.get("roblox_idea") or "roblox" in str(info.get("category", "")).lower():
+        base = ("vibrant 3D blocky avatar adventure scene, neon lighting, "
+                "digital art, vertical 9:16")
+        scenes = [
+            "bright blocky game world, glowing neon signs, playful 3D characters",
+            "3D avatar on a tall obstacle course, purple and cyan neon sky",
+            "bold low-poly game landscape, glowing coins and portals, 3D render",
+        ]
+        return [f"{base}, {scenes[i % len(scenes)]}, no text, no watermark"
+                for i in range(count)]
+
     styles = [
         "cinematic vertical photo, dramatic lighting, ultra detailed, shallow depth of field",
         "dark moody vertical scene, glowing accents, high contrast, 9:16 composition",
@@ -291,14 +306,14 @@ def _zoom_image(source: Path, destination: Path, seconds: float, zoom_in: bool =
 def build_background(info: dict[str, Any], tmp_dir: Path, duration: float) -> Path:
     clips = _pixabay_clips(info, tmp_dir)
     images = [] if clips else _pollinations_images(info, tmp_dir)
-    backgrounds: list[tuple[str, Path]] = []
+    backgrounds: list[Path] = []
     if clips:
-        backgrounds = [("video", path) for path in clips]
+        backgrounds = [("video", path) for path in clips]  # type: ignore[assignment]
     elif images:
-        backgrounds = [("image", path) for path in images]
+        backgrounds = [("image", path) for path in images]  # type: ignore[assignment]
     else:
         backgrounds = [("image", _synthetic_image(str(info.get("subject", "")),
-                                                 tmp_dir / "synthetic.jpg"))]
+                                                 tmp_dir / "synthetic.jpg"))]  # type: ignore[assignment]
 
     segment_seconds = duration / len(backgrounds) + 1.25
     segments: list[Path] = []
@@ -325,6 +340,9 @@ def build_background(info: dict[str, Any], tmp_dir: Path, duration: float) -> Pa
     concat_path = tmp_dir / "background_concat.mp4"
     _run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(list_file), "-c", "copy",
                  str(concat_path)])
+
+    if len(segments) == 1 and abs(segment_seconds - (duration + 1.25)) < 0.5:
+        return segments[0]
 
     final_bg = tmp_dir / "background.mp4"
     _run_ffmpeg(["-stream_loop", "-1", "-i", str(concat_path), "-t", f"{duration + 0.5:.3f}",
