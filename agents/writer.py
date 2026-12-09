@@ -5,8 +5,8 @@ import re
 from typing import Any
 
 # ---- Roblox storytime specific constants ----
-STORYTIME_TAGS = ["roblox", "storytime", "gaming", "shorts", "viral"]
-STORYTIME_RESERVED = {"roblox", "storytime", "gaming", "shorts", "viral", "trending"}
+STORYTIME_TAGS = ["roblox", "storytime", "gaming", "shorts", "mystery"]
+STORYTIME_RESERVED = {"roblox", "storytime", "gaming", "shorts", "mystery", "trending"}
 STORYTIME_OPENERS = [
     "In this town, ",
     "The rule in this town is, ",
