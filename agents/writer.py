@@ -357,7 +357,7 @@ if __name__ == "__main__":
         "keywords": ["brain", "energy"],
         "facts": ["It is only about 2 percent of your body weight.",
                   "That tiny organ burns roughly 320 calories every day.",
-                  "Hard focus can drain your fuel faster than exercise."] ,
+                  "Hard focus can drain your fuel faster than exercise."],
         "why": "That is why skipping meals makes your thinking slow and fuzzy.",
         "hook": "Nobody tells you this about your brain's energy use.",
         "setup": "Here is the part that gets left out.",
