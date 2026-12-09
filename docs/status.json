@@ -1,17 +1,31 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "Your brain finishes sentences before you hear them",
-  "videos_created_today": 2,
-  "youtube_uploads_today": 1,
+  "current_topic": "Earth's atmosphere holds more water than all its rivers",
+  "videos_created_today": 4,
+  "youtube_uploads_today": 3,
   "overflow_count": 0,
-  "last_updated": "2026-12-09T17:54:38+00:00",
+  "last_updated": "2026-12-09T17:58:19+00:00",
   "recent_videos": [
+    {
+      "title": "Earth's atmosphere holds more water than all its rivers - The Truth Is Wild #Shorts",
+      "timestamp": "2026-12-09T17:58:19+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "earth-s-atmosphere-holds-more-water-than-all-its-rivers|question|v0"
+    },
+    {
+      "title": "Quantum computers could break today's encryption - What Science Says #Shorts",
+      "timestamp": "2026-12-09T17:56:30+00:00",
+      "status": "uploaded",
+      "youtube_url": "https://youtube.com/shorts/4CSVeTiOk4U",
+      "key": "quantum-computers-could-break-today-s-encryption|truth|v0"
+    },
     {
       "title": "Your brain finishes sentences before you hear them (Most People Get This Wrong) #Shorts",
       "timestamp": "2026-12-09T17:54:38+00:00",
-      "status": "created",
-      "youtube_url": "",
+      "status": "uploaded",
+      "youtube_url": "https://youtube.com/shorts/j6VJOCdLFoU",
       "key": "your-brain-finishes-sentences-before-you-hear-them|truth|v0"
     },
     {
