@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from agents import researcher
+from agents import researcher, status
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT / "output"
@@ -216,6 +216,7 @@ def cleanup_temp_files() -> None:
 def publish_pending(dry_run: bool = False) -> dict[str, int]:
     """Upload every pending MP4, obeying the daily cap. Returns counters."""
     _ensure_dirs()
+    status.write(current_agent="Publisher")
     stats = {"uploaded": 0, "overflow": 0, "failed": 0, "skipped": 0}
     videos = sorted(OUTPUT_DIR.glob("short_*.mp4"))
     if not videos:
@@ -241,6 +242,7 @@ def publish_pending(dry_run: bool = False) -> dict[str, int]:
             target = _move_to_overflow(video)
             researcher.update_topic(key, status="overflow", video=target.name,
                                     error=STATE["reason"])
+            status.mark_video(key=key, video_status="overflow")
             stats["overflow"] += 1
             continue
 
@@ -249,6 +251,7 @@ def publish_pending(dry_run: bool = False) -> dict[str, int]:
             target = _move_to_overflow(video)
             researcher.update_topic(key, status="overflow", video=target.name,
                                     reason="daily upload cap reached")
+            status.mark_video(key=key, video_status="overflow")
             stats["overflow"] += 1
             continue
 
@@ -261,6 +264,7 @@ def publish_pending(dry_run: bool = False) -> dict[str, int]:
             target = _move_to_overflow(video)
             researcher.update_topic(key, status="overflow", video=target.name,
                                     error=str(exc))
+            status.mark_video(key=key, video_status="overflow")
             stats["overflow"] += 1
             continue
         except QuotaExceeded as exc:
@@ -270,6 +274,7 @@ def publish_pending(dry_run: bool = False) -> dict[str, int]:
             target = _move_to_overflow(video)
             researcher.update_topic(key, status="overflow", video=target.name,
                                     error="quotaExceeded")
+            status.mark_video(key=key, video_status="overflow")
             stats["overflow"] += 1
             continue
         except Exception as exc:  # noqa: BLE001 - upload must never kill the loop
@@ -277,6 +282,7 @@ def publish_pending(dry_run: bool = False) -> dict[str, int]:
             target = _move_to_overflow(video)
             researcher.update_topic(key, status="failed", video=target.name,
                                     error=str(exc)[:500])
+            status.mark_video(key=key, video_status="failed")
             stats["failed"] += 1
             continue
 
@@ -284,6 +290,8 @@ def publish_pending(dry_run: bool = False) -> dict[str, int]:
         researcher.update_topic(key, status="uploaded", video=video.name,
                                 youtube_id=video_id,
                                 uploaded_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        status.mark_video(key=key, video_status="uploaded",
+                          youtube_url=f"https://youtube.com/shorts/{video_id}")
         stats["uploaded"] += 1
         _ensure_dirs()
         try:
