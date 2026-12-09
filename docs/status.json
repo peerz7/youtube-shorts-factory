@@ -1,16 +1,30 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "Your smart speaker records more than your commands",
-  "videos_created_today": 14,
+  "current_topic": "Keep a done list, not only a to-do list",
+  "videos_created_today": 16,
   "youtube_uploads_today": 6,
-  "overflow_count": 7,
-  "last_updated": "2026-12-09T18:15:39+00:00",
+  "overflow_count": 9,
+  "last_updated": "2026-12-09T18:19:10+00:00",
   "recent_videos": [
+    {
+      "title": "Keep a done list, not only a to-do list (You Won't Forget This) #Shorts",
+      "timestamp": "2026-12-09T18:19:10+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "keep-a-done-list-not-only-a-to-do-list|truth|v0"
+    },
+    {
+      "title": "Your body builds millions of new cells every second (Most People Get This Wrong) #Shorts",
+      "timestamp": "2026-12-09T18:17:23+00:00",
+      "status": "overflow",
+      "youtube_url": "",
+      "key": "your-body-builds-millions-of-new-cells-every-second|question|v0"
+    },
     {
       "title": "Your smart speaker records more than your commands - What Science Says #Shorts",
       "timestamp": "2026-12-09T18:15:39+00:00",
-      "status": "created",
+      "status": "overflow",
       "youtube_url": "",
       "key": "your-smart-speaker-records-more-than-your-commands|question|v0"
     },
