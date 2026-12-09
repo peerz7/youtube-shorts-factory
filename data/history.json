@@ -53,7 +53,301 @@
       "date": "2026-12-09",
       "selected_at": "2026-12-09T16:21:30+00:00",
       "status": "selected"
+    },
+    {
+      "key": "writing-tomorrow-s-task-list-before-bed-helps-you-sleep|warning|v0",
+      "topic": "Writing tomorrow's task list before bed helps you sleep",
+      "angle": "warning",
+      "category": "life hacks",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T17:51:02+00:00",
+      "status": "uploaded",
+      "video": "short_20261209_175102.mp4",
+      "youtube_id": "D7gyN_E138I",
+      "uploaded_at": "2026-12-09T17:52:52+00:00"
+    },
+    {
+      "key": "your-brain-finishes-sentences-before-you-hear-them|truth|v0",
+      "topic": "Your brain finishes sentences before you hear them",
+      "angle": "truth",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T17:52:53+00:00",
+      "status": "uploaded",
+      "video": "short_20261209_175253.mp4",
+      "youtube_id": "j6VJOCdLFoU",
+      "uploaded_at": "2026-12-09T17:54:43+00:00"
+    },
+    {
+      "key": "quantum-computers-could-break-today-s-encryption|truth|v0",
+      "topic": "Quantum computers could break today's encryption",
+      "angle": "truth",
+      "category": "tech and AI breakthroughs",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T17:54:43+00:00",
+      "status": "uploaded",
+      "video": "short_20261209_175443.mp4",
+      "youtube_id": "4CSVeTiOk4U",
+      "uploaded_at": "2026-12-09T17:56:33+00:00"
+    },
+    {
+      "key": "earth-s-atmosphere-holds-more-water-than-all-its-rivers|question|v0",
+      "topic": "Earth's atmosphere holds more water than all its rivers",
+      "angle": "question",
+      "category": "mind-blowing facts",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T17:56:33+00:00",
+      "status": "uploaded",
+      "video": "short_20261209_175633.mp4",
+      "youtube_id": "oN4KJ4hasM0",
+      "uploaded_at": "2026-12-09T17:58:23+00:00"
+    },
+    {
+      "key": "your-brain-finishes-sentences-before-you-hear-them|discovery|v0",
+      "topic": "Your brain finishes sentences before you hear them",
+      "angle": "discovery",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T17:58:24+00:00",
+      "status": "uploaded",
+      "video": "short_20261209_175824.mp4",
+      "youtube_id": "FlyK7zm8X0c",
+      "uploaded_at": "2026-12-09T18:00:18+00:00"
+    },
+    {
+      "key": "custom|make-popular-in-this-world-roblox-vids|v0",
+      "topic": "Make popular \"in this world\" roblox vids",
+      "angle": "custom",
+      "category": "mind-blowing facts",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:00:18+00:00",
+      "status": "uploaded",
+      "video": "short_20261209_180018.mp4",
+      "youtube_id": "5REudXHjbwQ",
+      "uploaded_at": "2026-12-09T18:01:59+00:00"
+    },
+    {
+      "key": "your-phone-s-ai-reads-more-than-you-think|curiosity|v0",
+      "topic": "Your phone's AI reads more than you think",
+      "angle": "curiosity",
+      "category": "tech and AI breakthroughs",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:01:59+00:00",
+      "status": "overflow",
+      "video": "short_20261209_180159.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "the-20-20-20-rule-stops-screen-strain|curiosity|v0",
+      "topic": "The 20-20-20 rule stops screen strain",
+      "angle": "curiosity",
+      "category": "life hacks",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:03:42+00:00",
+      "status": "overflow",
+      "video": "short_20261209_180342.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "meal-prep-works-better-with-one-base-ingredient|warning|v0",
+      "topic": "Meal prep works better with one base ingredient",
+      "angle": "warning",
+      "category": "life hacks",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:05:29+00:00",
+      "status": "overflow",
+      "video": "short_20261209_180529.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "your-confidence-grows-faster-than-your-skill|question|v0",
+      "topic": "Your confidence grows faster than your skill",
+      "angle": "question",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:07:06+00:00",
+      "status": "overflow",
+      "video": "short_20261209_180706.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "your-smart-speaker-records-more-than-your-commands|warning|v0",
+      "topic": "Your smart speaker records more than your commands",
+      "angle": "warning",
+      "category": "tech and AI breakthroughs",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:08:46+00:00",
+      "status": "overflow",
+      "video": "short_20261209_180846.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "you-are-more-creative-when-you-are-slightly-bored|discovery|v0",
+      "topic": "You are more creative when you are slightly bored",
+      "angle": "discovery",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:10:25+00:00",
+      "status": "overflow",
+      "video": "short_20261209_181025.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "octopuses-have-three-hearts|question|v0",
+      "topic": "Octopuses have three hearts",
+      "angle": "question",
+      "category": "mind-blowing facts",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:12:00+00:00",
+      "status": "overflow",
+      "video": "short_20261209_181200.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "your-smart-speaker-records-more-than-your-commands|question|v0",
+      "topic": "Your smart speaker records more than your commands",
+      "angle": "question",
+      "category": "tech and AI breakthroughs",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:13:46+00:00",
+      "status": "overflow",
+      "video": "short_20261209_181346.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "your-body-builds-millions-of-new-cells-every-second|question|v0",
+      "topic": "Your body builds millions of new cells every second",
+      "angle": "question",
+      "category": "mind-blowing facts",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:15:41+00:00",
+      "status": "overflow",
+      "video": "short_20261209_181541.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "keep-a-done-list-not-only-a-to-do-list|truth|v0",
+      "topic": "Keep a done list, not only a to-do list",
+      "angle": "truth",
+      "category": "life hacks",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:17:23+00:00",
+      "status": "overflow",
+      "video": "short_20261209_181723.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "naming-an-emotion-reduces-its-power|countdown|v0",
+      "topic": "Naming an emotion reduces its power",
+      "angle": "countdown",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:19:12+00:00",
+      "status": "overflow",
+      "video": "short_20261209_181912.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "your-phone-s-ai-reads-more-than-you-think|question|v0",
+      "topic": "Your phone's AI reads more than you think",
+      "angle": "question",
+      "category": "tech and AI breakthroughs",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:21:08+00:00",
+      "status": "overflow",
+      "video": "short_20261209_182108.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "you-are-more-creative-when-you-are-slightly-bored|curiosity|v0",
+      "topic": "You are more creative when you are slightly bored",
+      "angle": "curiosity",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:23:02+00:00",
+      "status": "overflow",
+      "video": "short_20261209_182302.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "a-day-on-venus-is-longer-than-its-year|discovery|v0",
+      "topic": "A day on Venus is longer than its year",
+      "angle": "discovery",
+      "category": "mind-blowing facts",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:24:50+00:00",
+      "status": "overflow",
+      "video": "short_20261209_182450.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "ai-can-now-predict-protein-shapes-in-minutes|curiosity|v0",
+      "topic": "AI can now predict protein shapes in minutes",
+      "angle": "curiosity",
+      "category": "tech and AI breakthroughs",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:26:49+00:00",
+      "status": "overflow",
+      "video": "short_20261209_182649.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "the-two-minute-rule-beats-motivation|discovery|v0",
+      "topic": "The two-minute rule beats motivation",
+      "angle": "discovery",
+      "category": "life hacks",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:28:32+00:00",
+      "status": "overflow",
+      "video": "short_20261209_182832.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "honey-never-spoils|countdown|v0",
+      "topic": "Honey never spoils",
+      "angle": "countdown",
+      "category": "mind-blowing facts",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:30:21+00:00",
+      "status": "overflow",
+      "video": "short_20261209_183021.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "you-remember-the-end-of-an-experience-more-than-the-middle|countdown|v0",
+      "topic": "You remember the end of an experience more than the middle",
+      "angle": "countdown",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:32:24+00:00",
+      "status": "overflow",
+      "video": "short_20261209_183224.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "your-phone-s-ai-reads-more-than-you-think|warning|v0",
+      "topic": "Your phone's AI reads more than you think",
+      "angle": "warning",
+      "category": "tech and AI breakthroughs",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:34:16+00:00",
+      "status": "overflow",
+      "video": "short_20261209_183416.mp4",
+      "reason": "daily upload cap reached"
+    },
+    {
+      "key": "your-confidence-grows-faster-than-your-skill|truth|v0",
+      "topic": "Your confidence grows faster than your skill",
+      "angle": "truth",
+      "category": "psychology secrets",
+      "date": "2026-12-09",
+      "selected_at": "2026-12-09T18:36:03+00:00",
+      "status": "overflow",
+      "video": "short_20261209_183603.mp4",
+      "reason": "daily upload cap reached"
     }
   ],
-  "uploads": {}
+  "uploads": {
+    "2026-12-09": 6
+  }
 }
