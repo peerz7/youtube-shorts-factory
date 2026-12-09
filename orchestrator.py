@@ -21,7 +21,7 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
-from agents import producer, publisher, researcher, writer
+from agents import producer, publisher, researcher, status, writer
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MINUTES = 290
@@ -50,6 +50,9 @@ def run(minutes: int = DEFAULT_MINUTES, max_videos: int = 0,
              "cycles": 0, "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     log(f"factory start: {minutes} min, max_videos={max_videos or 'unlimited'}, "
         f"dry_run={dry_run}")
+    status.write(state="Running", current_agent="Researcher",
+                 current_topic="Looking for a fresh topic")
+    status.push("chore: factory started")
 
     consecutive_failures = 0
     while time.monotonic() < deadline:
@@ -63,11 +66,18 @@ def run(minutes: int = DEFAULT_MINUTES, max_videos: int = 0,
 
         stats["cycles"] += 1
         try:
+            status.write(state="Running", current_agent="Researcher")
             topic = researcher.get_fresh_topic()
+            status.write(current_agent="Writer", current_topic=topic.get("subject", ""))
             script = writer.write_script(topic)
+            status.write(current_agent="Producer", current_topic=topic.get("subject", ""))
             meta = producer.produce(script)
             stats["produced"] += 1
             consecutive_failures = 0
+
+            title = str(meta.get("title") or script.get("title") or "Untitled short")
+            status.record_video(title, "created", key=str(meta.get("key") or ""))
+            status.write(current_agent="Publisher", current_topic=topic.get("subject", ""))
 
             result = publisher.publish_pending(dry_run=dry_run)
             stats["uploaded"] += result.get("uploaded", 0)
@@ -95,6 +105,10 @@ def run(minutes: int = DEFAULT_MINUTES, max_videos: int = 0,
         stats["failed"] += result.get("failed", 0)
     except Exception as exc:  # noqa: BLE001
         log(f"final publish pass failed: {exc}")
+
+    status.write(state="Idle", current_agent="Publisher",
+                 current_topic="Waiting for the next factory run")
+    status.push("chore: factory finished", force=True)
 
     stats["finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     stats["elapsed_seconds"] = int(time.monotonic() - started)
