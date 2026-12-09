@@ -324,7 +324,7 @@ def write_script(info: dict[str, Any]) -> dict[str, Any]:
         base = base[:limit].rsplit(" ", 1)[0].rstrip(" ,.-\"")
     title = f"{base}{ending} #Shorts"
     if not title.endswith("#Shorts"):
-        title = f"{title} #Shorts"
+        title = f"{title} #shorts"
     title = title[:100]
 
     hashtags = " ".join(f"#{tag.replace(' ', '')}" for tag in tags)
