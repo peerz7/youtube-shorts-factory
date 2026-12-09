@@ -62,14 +62,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Commit history and live status
+      - name: Commit history, status and queue
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history.json docs/status.json
+          git add data/history.json docs/status.json data/idea_queue.json docs/idea_queue.json
           if git diff --staged --quiet; then
-            echo "No history or status changes to commit"
+            echo "No history, status or queue changes to commit"
             exit 0
           fi
           git commit -m "chore: update history and live status [skip ci]"
