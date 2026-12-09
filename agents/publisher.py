@@ -5,8 +5,9 @@ Uploads finished Shorts to YouTube and keeps the daily quota safe.
 * Uses ``google-api-python-client`` + ``google.oauth2.credentials.Credentials``
   refreshed from ``YT_CLIENT_ID``, ``YT_CLIENT_SECRET`` and
   ``YT_REFRESH_TOKEN``.
-* Hard cap of 6 uploads per UTC day (about 9,600 of the 10,000 daily quota
-  units). Extra MP4s move to ``overflow_videos/`` instead of hitting the API.
+* Uploads continuously until YouTube returns a quota or upload-limit error;
+  extra MP4s move to ``overflow_videos/`` (up to 30 buffered) so they
+  auto-upload first thing tomorrow.
 * Logs every topic to ``data/history.json``.
 * Deletes temporary audio and clip files.
 """
