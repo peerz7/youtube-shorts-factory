@@ -1,17 +1,31 @@
 {
   "state": "Running",
   "current_agent": "Producer",
-  "current_topic": "ROBLOX BULLY STORY - Galantis - No Money",
-  "videos_created_today": 2,
-  "youtube_uploads_today": 1,
-  "overflow_count": 0,
-  "last_updated": "2026-12-10T07:53:08+00:00",
+  "current_topic": "ROBLOX Bully Story - Flutter Animation",
+  "videos_created_today": 4,
+  "youtube_uploads_today": 2,
+  "overflow_count": 1,
+  "last_updated": "2026-12-10T08:03:45+00:00",
   "recent_videos": [
+    {
+      "title": "ROBLOX Bully Story - Flutter - The Rule Flips #shorts",
+      "timestamp": "2026-12-10T08:03:45+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "roblox|YwNbGnz00ao"
+    },
+    {
+      "title": "Sad Story-I Wouldn't Mind-ROBLOX (not my - You Never Knew #shorts",
+      "timestamp": "2026-12-10T07:58:12+00:00",
+      "status": "overflow",
+      "youtube_url": "",
+      "key": "roblox|Ny7D4X99Cfo"
+    },
     {
       "title": "ROBLOX BULLY STORY - Galantis - No - You Never Knew #shorts",
       "timestamp": "2026-12-10T07:53:08+00:00",
-      "status": "created",
-      "youtube_url": "",
+      "status": "uploaded",
+      "youtube_url": "https://youtube.com/shorts/NSRatuqyqxs",
       "key": "roblox|qEPySMfDvM4"
     },
     {
