@@ -1,12 +1,26 @@
 {
   "state": "Running",
-  "current_agent": "Publisher",
-  "current_topic": "Looking for a fresh topic",
-  "videos_created_today": 0,
-  "youtube_uploads_today": 0,
+  "current_agent": "Producer",
+  "current_topic": "ROBLOX BULLY STORY - Galantis - No Money",
+  "videos_created_today": 2,
+  "youtube_uploads_today": 1,
   "overflow_count": 0,
-  "last_updated": "2026-12-10T07:43:11+00:00",
+  "last_updated": "2026-12-10T07:53:08+00:00",
   "recent_videos": [
+    {
+      "title": "ROBLOX BULLY STORY - Galantis - No - You Never Knew #shorts",
+      "timestamp": "2026-12-10T07:53:08+00:00",
+      "status": "created",
+      "youtube_url": "",
+      "key": "roblox|qEPySMfDvM4"
+    },
+    {
+      "title": "Gonna Be Fine (ROBLOX MUSIC - The Shadow Grows #shorts",
+      "timestamp": "2026-12-10T07:48:04+00:00",
+      "status": "uploaded",
+      "youtube_url": "https://youtube.com/shorts/I7B5TEg28lQ",
+      "key": "roblox|WMM1keVs_Ow"
+    },
     {
       "title": "Roblox Song Slaying in Roblox Roblox Parody (Roblox - You Never Knew #shorts",
       "timestamp": "2026-12-09T22:59:10+00:00",
