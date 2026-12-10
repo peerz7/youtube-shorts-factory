@@ -1,11 +1,11 @@
 {
   "state": "Running",
-  "current_agent": "Producer",
-  "current_topic": "ROBLOX BULLY STORY - Sing Me To Sleep (Alan Walker)",
-  "videos_created_today": 1,
-  "youtube_uploads_today": 8,
+  "current_agent": "Publisher",
+  "current_topic": "Looking for a fresh topic",
+  "videos_created_today": 0,
+  "youtube_uploads_today": 0,
   "overflow_count": 0,
-  "last_updated": "2026-12-09T22:59:19+00:00",
+  "last_updated": "2026-12-10T07:43:11+00:00",
   "recent_videos": [
     {
       "title": "Roblox Song Slaying in Roblox Roblox Parody (Roblox - You Never Knew #shorts",
@@ -15,5 +15,5 @@
       "key": "roblox|T0eHTpOec74"
     }
   ],
-  "day": "2026-12-09"
+  "day": "2026-12-10"
 }
